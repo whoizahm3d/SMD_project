@@ -23,7 +23,7 @@ Course project for **Software for Mobile Devices**, FAST-NU Lahore (Fall 2026).
 
 ## Setup
 1. Clone the repo:
-   `git clone https://github.com/<your-username>/PennyTrack.git`
+   `git clone https://github.com/whoizahm3d/PennyTrack.git`
 2. Open it in Android Studio.
 3. Add your own `google-services.json` to the `app/` folder.
 4. Sync Gradle and run on an emulator or device.
