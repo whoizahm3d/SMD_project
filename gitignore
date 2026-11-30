@@ -1,0 +1,31 @@
+# Gradle
+.gradle/
+build/
+*/build/
+
+# Local config
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
+
+# APK / bundles
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Logs
+*.log
+
+# Keystore
+*.jks
+*.keystore
+
+# Firebase (keep config out of the repo)
+google-services.json
