@@ -1,0 +1,40 @@
+{
+  "project_info": {
+    "project_number": "809391873570",
+    "firebase_url": "https://pennytrack-b00c0-default-rtdb.firebaseio.com",
+    "project_id": "pennytrack-b00c0",
+    "storage_bucket": "pennytrack-b00c0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:809391873570:android:5bfb763c39da543d2bf47b",
+        "android_client_info": {
+          "package_name": "com.example.smd_project"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "809391873570-sfjg271sifh55hcp4srb015rj5sbvo3b.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA4WRArcHBNJ0i1s5u4v5QCsEIjOntiIIw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "809391873570-sfjg271sifh55hcp4srb015rj5sbvo3b.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
