@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.PennyTrack" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <!-- Primary brand color. -->
+        <item name="colorPrimary">@color/green_income</item>
+        <item name="colorPrimaryVariant">@color/green_income</item>
+        <item name="colorOnPrimary">@color/bg_dark</item>
+
+        <!-- Secondary brand color. -->
+        <item name="colorSecondary">@color/red_expense</item>
+        <item name="colorSecondaryVariant">@color/red_expense</item>
+        <item name="colorOnSecondary">@color/text_white</item>
+
+        <!-- Status bar color. -->
+        <item name="android:statusBarColor">@color/bg_dark</item>
+
+        <!-- Background color. -->
+        <item name="android:windowBackground">@color/bg_dark</item>
+        <item name="android:textColorPrimary">@color/text_white</item>
+        <item name="android:textColorSecondary">@color/text_gray</item>
+    </style>
+</resources>
