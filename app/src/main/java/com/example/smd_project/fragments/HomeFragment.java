@@ -1,6 +1,7 @@
 package com.example.smd_project.fragments;
 
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -15,9 +16,11 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.viewpager2.widget.ViewPager2;
 
 import com.example.smd_project.MainActivity;
 import com.example.smd_project.NotificationActivity;
+import com.example.smd_project.ProfileActivity;
 import com.example.smd_project.R;
 import com.example.smd_project.adapters.TransactionAdapter;
 import com.example.smd_project.database.DatabaseHelper;
@@ -26,7 +29,9 @@ import com.example.smd_project.databinding.FragmentHomeBinding;
 import com.example.smd_project.models.Category;
 import com.example.smd_project.models.Transaction;
 import com.example.smd_project.models.TransactionListItem;
+import com.example.smd_project.models.User;
 import com.example.smd_project.utils.DateUtils;
+import com.example.smd_project.utils.ImageUtils;
 import com.example.smd_project.utils.SessionManager;
 import com.example.smd_project.utils.TransactionDialogHelper;
 
@@ -53,13 +58,35 @@ public class HomeFragment extends Fragment {
 
         setupRecentRecyclerView();
 
+        binding.flHomeAvatarContainer.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), ProfileActivity.class))
+        );
+
         binding.ibHomeNotificationBell.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), NotificationActivity.class))
         );
 
+        // Income Card -> Open Credit tab (index 1)
+        binding.cardHomeIncome.setOnClickListener(v -> {
+            if (getActivity() instanceof MainActivity) {
+                ViewPager2 vp = getActivity().findViewById(R.id.viewPager);
+                if (vp != null) vp.setCurrentItem(1, true);
+            }
+        });
+
+        // Expenses Card -> Open Debit tab (index 2)
+        binding.cardHomeExpense.setOnClickListener(v -> {
+            if (getActivity() instanceof MainActivity) {
+                ViewPager2 vp = getActivity().findViewById(R.id.viewPager);
+                if (vp != null) vp.setCurrentItem(2, true);
+            }
+        });
+
+        // "See all" -> Open Debit tab (index 2)
         binding.tvHomeSeeAllTransactions.setOnClickListener(v -> {
             if (getActivity() instanceof MainActivity) {
-                ((MainActivity) getActivity()).refreshTabs();
+                ViewPager2 vp = getActivity().findViewById(R.id.viewPager);
+                if (vp != null) vp.setCurrentItem(2, true);
             }
         });
 
@@ -88,16 +115,30 @@ public class HomeFragment extends Fragment {
         if (binding == null || sessionManager.getUserId() == null) return;
 
         String userId = sessionManager.getUserId();
-        String userName = sessionManager.getUserName();
+        User user = dbHelper.getUser(userId);
 
         binding.tvHomeGreetingTime.setText(DateUtils.getTimeOfDayGreeting());
+
+        String userName = (user != null) ? user.getName() : sessionManager.getUserName();
         if (userName != null && !userName.isEmpty()) {
             binding.tvHomeGreetingName.setText(userName);
         } else {
             binding.tvHomeGreetingName.setText("User");
         }
 
-        // Unread Notification Indicator
+        String photoBase64 = (user != null && user.getPhoto() != null) ? user.getPhoto() : "";
+        if (!photoBase64.trim().isEmpty()) {
+            Bitmap bitmap = ImageUtils.base64ToBitmap(photoBase64);
+            if (bitmap != null) {
+                binding.ivHomeAvatar.setImageBitmap(bitmap);
+                binding.tvHomeAvatarInitial.setVisibility(View.GONE);
+            } else {
+                renderInitialAvatar(userName);
+            }
+        } else {
+            renderInitialAvatar(userName);
+        }
+
         boolean hasUnread = dbHelper.hasUnreadNotifications(userId);
         binding.viewHomeUnreadDot.setVisibility(hasUnread ? View.VISIBLE : View.GONE);
 
@@ -106,17 +147,36 @@ public class HomeFragment extends Fragment {
         double totalExpenseAllTime = dbHelper.getTotalExpenseAllTime(userId);
         double totalBalance = totalIncomeAllTime - totalExpenseAllTime;
 
-        binding.tvHomeTotalBalance.setText(DateUtils.formatCurrency(totalBalance));
+        binding.tvHomeTotalBalance.setText(DateUtils.formatCurrencySpannable(totalBalance));
 
-        // 2. This Month Income & Expenses
         int currentMonth = DateUtils.getCurrentMonth();
         int currentYear = DateUtils.getCurrentYear();
 
         double monthIncome = dbHelper.getMonthlyTotalByType(userId, currentMonth, currentYear, "CREDIT");
         double monthExpense = dbHelper.getMonthlyTotalByType(userId, currentMonth, currentYear, "DEBIT");
 
-        binding.tvHomeMonthIncome.setText(DateUtils.formatCurrency(monthIncome));
-        binding.tvHomeMonthExpense.setText(DateUtils.formatCurrency(monthExpense));
+        binding.tvHomeMonthIncome.setText(DateUtils.formatCurrencySpannable(monthIncome));
+        binding.tvHomeMonthExpense.setText(DateUtils.formatCurrencySpannable(monthExpense));
+
+        // Growth line calculation
+        double netMonthChange = monthIncome - monthExpense;
+        double startingBalance = totalBalance - netMonthChange;
+
+        if (startingBalance > 0) {
+            double percentChange = (netMonthChange / startingBalance) * 100;
+            String sign = percentChange >= 0 ? "+" : "";
+            binding.tvHomeBalanceTrend.setText(String.format(Locale.US, "%s%.1f%% this month (%sRs. %,.0f)",
+                    sign, percentChange, netMonthChange >= 0 ? "+" : "-", Math.abs(netMonthChange)));
+            binding.tvHomeBalanceTrend.setTextColor(ContextCompat.getColor(requireContext(), percentChange >= 0 ? R.color.green_income : R.color.red_expense));
+            binding.ivTrendIcon.setImageResource(percentChange >= 0 ? R.drawable.ic_income_arrow : R.drawable.ic_expense_arrow);
+            binding.ivTrendIcon.setColorFilter(ContextCompat.getColor(requireContext(), percentChange >= 0 ? R.color.green_income : R.color.red_expense));
+        } else {
+            String sign = netMonthChange >= 0 ? "+" : "-";
+            binding.tvHomeBalanceTrend.setText(String.format(Locale.US, "%sRs. %,.0f this month", sign, Math.abs(netMonthChange)));
+            binding.tvHomeBalanceTrend.setTextColor(ContextCompat.getColor(requireContext(), netMonthChange >= 0 ? R.color.green_income : R.color.red_expense));
+            binding.ivTrendIcon.setImageResource(netMonthChange >= 0 ? R.drawable.ic_income_arrow : R.drawable.ic_expense_arrow);
+            binding.ivTrendIcon.setColorFilter(ContextCompat.getColor(requireContext(), netMonthChange >= 0 ? R.color.green_income : R.color.red_expense));
+        }
 
         // 3. Monthly Spending Overview
         double monthBudget = dbHelper.getTotalBudgetForMonth(userId, currentMonth, currentYear);
@@ -142,6 +202,13 @@ public class HomeFragment extends Fragment {
         recentAdapter.setItems(items);
         binding.tvHomeEmptyRecent.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
         binding.rvHomeRecentTransactions.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    private void renderInitialAvatar(String name) {
+        binding.ivHomeAvatar.setImageBitmap(null);
+        binding.tvHomeAvatarInitial.setVisibility(View.VISIBLE);
+        String initial = (name != null && !name.isEmpty()) ? name.substring(0, 1).toUpperCase() : "U";
+        binding.tvHomeAvatarInitial.setText(initial);
     }
 
     private void showTransactionDetailsDialog(Transaction transaction) {

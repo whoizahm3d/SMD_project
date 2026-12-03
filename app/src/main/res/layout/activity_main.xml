@@ -13,27 +13,24 @@
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/stroke_color" />
-
-    <!-- Bottom Tab Navigation -->
+    <!-- Bottom Tab Navigation Bar -->
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabLayout"
         android:layout_width="match_parent"
-        android:layout_height="60dp"
-        android:background="@color/bg_dark"
-        app:tabBackground="@color/bg_dark"
+        android:layout_height="64dp"
+        android:background="@drawable/bg_bottom_nav"
+        android:elevation="8dp"
+        app:tabBackground="@android:color/transparent"
         app:tabGravity="fill"
-        app:tabIndicatorColor="@color/green_income"
-        app:tabIndicatorHeight="2dp"
+        app:tabIconTint="@color/tab_icon_tint_selector"
+        app:tabIndicatorColor="@color/text_primary"
+        app:tabIndicatorHeight="0dp"
         app:tabInlineLabel="false"
         app:tabMaxWidth="0dp"
         app:tabMode="fixed"
         app:tabRippleColor="@null"
-        app:tabSelectedTextColor="@color/green_income"
+        app:tabSelectedTextColor="@color/text_primary"
         app:tabTextAppearance="@style/CustomTabTextAppearance"
-        app:tabTextColor="@color/text_muted" />
+        app:tabTextColor="@color/text_secondary" />
 
 </LinearLayout>

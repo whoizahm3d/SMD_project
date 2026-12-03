@@ -98,30 +98,38 @@ public class TransactionAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
 
             Category category = dbHelper.getCategoryById(transaction.getCategoryId());
             String catName = (category != null) ? category.getName() : "General";
-            txHolder.tvCategoryName.setText(catName);
 
-            String descAcc = transaction.getDescription();
-            if (descAcc == null || descAcc.isEmpty()) {
-                descAcc = catName + " • " + DateUtils.formatDateRow(transaction.getDate());
-            } else {
-                descAcc = catName + " • " + descAcc;
+            String title = transaction.getDescription();
+            if (title == null || title.isEmpty()) {
+                title = catName;
             }
-            txHolder.tvDescriptionAccount.setText(descAcc);
+            txHolder.tvCategoryName.setText(title);
 
-            txHolder.tvDate.setText(DateUtils.formatDateRow(transaction.getDate()));
+            String dateRow = DateUtils.formatDateRow(transaction.getDate());
+            String subtitle = catName + " • " + (dateRow.equals("Dec 3") || dateRow.startsWith("Today") ? "Today" : dateRow);
+            txHolder.tvDescriptionAccount.setText(subtitle);
 
             boolean isDebit = "DEBIT".equalsIgnoreCase(transaction.getType());
             int iconRes = getCategoryIconRes(category != null ? category.getIcon() : null);
             txHolder.ivCategoryIcon.setImageResource(iconRes);
 
             if (isDebit) {
-                txHolder.tvAmount.setText("-" + DateUtils.formatCurrency(transaction.getAmount()));
+                txHolder.tvAmount.setText("- " + DateUtils.formatCurrency(transaction.getAmount()));
                 txHolder.tvAmount.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.red_expense));
-                txHolder.ivCategoryIcon.setColorFilter(ContextCompat.getColor(holder.itemView.getContext(), R.color.red_expense));
+                txHolder.ivCategoryIcon.setColorFilter(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_primary));
             } else {
-                txHolder.tvAmount.setText("+" + DateUtils.formatCurrency(transaction.getAmount()));
+                txHolder.tvAmount.setText("+ " + DateUtils.formatCurrency(transaction.getAmount()));
                 txHolder.tvAmount.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.green_income));
-                txHolder.ivCategoryIcon.setColorFilter(ContextCompat.getColor(holder.itemView.getContext(), R.color.green_income));
+                txHolder.ivCategoryIcon.setColorFilter(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_primary));
+            }
+
+            // Hide divider if last item or next item is a header
+            boolean isLastItem = (position == items.size() - 1);
+            boolean nextIsHeader = (!isLastItem && items.get(position + 1).getType() == TransactionListItem.TYPE_HEADER);
+            if (isLastItem || nextIsHeader) {
+                txHolder.viewDivider.setVisibility(View.GONE);
+            } else {
+                txHolder.viewDivider.setVisibility(View.VISIBLE);
             }
 
             holder.itemView.setOnClickListener(v -> {
@@ -152,7 +160,8 @@ public class TransactionAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
 
     static class TransactionViewHolder extends RecyclerView.ViewHolder {
         ImageView ivCategoryIcon;
-        TextView tvCategoryName, tvDescriptionAccount, tvAmount, tvDate;
+        TextView tvCategoryName, tvDescriptionAccount, tvAmount;
+        View viewDivider;
 
         TransactionViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -160,7 +169,7 @@ public class TransactionAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
             tvCategoryName = itemView.findViewById(R.id.tvCategoryName);
             tvDescriptionAccount = itemView.findViewById(R.id.tvDescriptionAccount);
             tvAmount = itemView.findViewById(R.id.tvAmount);
-            tvDate = itemView.findViewById(R.id.tvDate);
+            viewDivider = itemView.findViewById(R.id.viewTransactionDivider);
         }
     }
 }

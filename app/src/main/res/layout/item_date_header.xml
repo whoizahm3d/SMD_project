@@ -2,8 +2,8 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="12dp"
-    android:layout_marginBottom="4dp"
+    android:layout_marginTop="16dp"
+    android:layout_marginBottom="6dp"
     android:background="@color/bg_dark"
     android:gravity="center_vertical"
     android:orientation="horizontal"
@@ -15,18 +15,19 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:text="Today"
-        android:textColor="@color/text_gray"
-        android:textSize="13sp"
+        android:letterSpacing="0.05"
+        android:text="TODAY, NOV 3"
+        android:textColor="@color/text_secondary"
+        android:textSize="12sp"
         android:textStyle="bold" />
 
     <TextView
         android:id="@+id/tvHeaderTotal"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="-$120.00"
-        android:textColor="@color/text_gray"
-        android:textSize="13sp"
+        android:text="-Rs. 3,250"
+        android:textColor="@color/text_secondary"
+        android:textSize="12sp"
         android:textStyle="bold" />
 
 </LinearLayout>

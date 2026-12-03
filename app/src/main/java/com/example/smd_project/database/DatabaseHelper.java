@@ -25,7 +25,7 @@ import java.util.UUID;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "pennytrack.db";
-    private static final int DATABASE_VERSION = 1;
+    private static final int DATABASE_VERSION = 2;
 
     // USERS TABLE
     public static final String TABLE_USERS = "users";
@@ -35,6 +35,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public static final String COL_USER_GENDER = "gender";
     public static final String COL_USER_AGE = "age";
     public static final String COL_USER_ACCOUNT_NAME = "accountName";
+    public static final String COL_USER_PHOTO = "photo";
 
     // CATEGORIES TABLE
     public static final String TABLE_CATEGORIES = "categories";
@@ -82,7 +83,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             + COL_USER_EMAIL + " TEXT NOT NULL, "
             + COL_USER_GENDER + " TEXT, "
             + COL_USER_AGE + " INTEGER, "
-            + COL_USER_ACCOUNT_NAME + " TEXT)";
+            + COL_USER_ACCOUNT_NAME + " TEXT, "
+            + COL_USER_PHOTO + " TEXT)";
 
     private static final String CREATE_TABLE_CATEGORIES = "CREATE TABLE " + TABLE_CATEGORIES + " ("
             + COL_CAT_ID + " TEXT PRIMARY KEY, "
@@ -134,12 +136,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_USERS);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_CATEGORIES);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_BUDGETS);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_TRANSACTIONS);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_NOTIFICATIONS);
-        onCreate(db);
+        if (oldVersion < 2) {
+            try {
+                db.execSQL("ALTER TABLE " + TABLE_USERS + " ADD COLUMN " + COL_USER_PHOTO + " TEXT");
+            } catch (Exception ignored) {}
+        }
     }
 
     // ==========================================
@@ -154,6 +155,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put(COL_USER_GENDER, user.getGender());
         values.put(COL_USER_AGE, user.getAge());
         values.put(COL_USER_ACCOUNT_NAME, user.getAccountName());
+        values.put(COL_USER_PHOTO, user.getPhoto());
         return db.insertWithOnConflict(TABLE_USERS, null, values, SQLiteDatabase.CONFLICT_REPLACE);
     }
 
@@ -177,7 +179,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         String gender = cursor.getString(cursor.getColumnIndexOrThrow(COL_USER_GENDER));
         int age = cursor.getInt(cursor.getColumnIndexOrThrow(COL_USER_AGE));
         String accountName = cursor.getString(cursor.getColumnIndexOrThrow(COL_USER_ACCOUNT_NAME));
-        return new User(uid, name, email, gender, age, accountName);
+        int photoIndex = cursor.getColumnIndex(COL_USER_PHOTO);
+        String photo = photoIndex != -1 ? cursor.getString(photoIndex) : "";
+        return new User(uid, name, email, gender, age, accountName, photo);
     }
 
     // ==========================================

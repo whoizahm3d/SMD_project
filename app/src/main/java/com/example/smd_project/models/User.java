@@ -7,6 +7,7 @@ public class User {
     private String gender;
     private int age;
     private String accountName;
+    private String photo; // Base64 encoded JPEG string
 
     public User() {
     }
@@ -18,6 +19,17 @@ public class User {
         this.gender = gender;
         this.age = age;
         this.accountName = accountName;
+        this.photo = "";
+    }
+
+    public User(String uid, String name, String email, String gender, int age, String accountName, String photo) {
+        this.uid = uid;
+        this.name = name;
+        this.email = email;
+        this.gender = gender;
+        this.age = age;
+        this.accountName = accountName;
+        this.photo = photo;
     }
 
     public String getUid() {
@@ -66,5 +78,13 @@ public class User {
 
     public void setAccountName(String accountName) {
         this.accountName = accountName;
+    }
+
+    public String getPhoto() {
+        return photo;
+    }
+
+    public void setPhoto(String photo) {
+        this.photo = photo;
     }
 }
