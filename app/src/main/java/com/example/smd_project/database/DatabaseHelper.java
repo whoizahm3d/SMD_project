@@ -12,20 +12,15 @@ import com.example.smd_project.models.Notification;
 import com.example.smd_project.models.Transaction;
 import com.example.smd_project.models.User;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Calendar;
-import java.util.HashMap;
 import java.util.List;
-
 import java.util.Locale;
-import java.util.Map;
 import java.util.UUID;
 
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "pennytrack.db";
-    private static final int DATABASE_VERSION = 2;
+    private static final int DATABASE_VERSION = 3;
 
     // USERS TABLE
     public static final String TABLE_USERS = "users";
@@ -44,6 +39,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public static final String COL_CAT_NAME = "name";
     public static final String COL_CAT_ICON = "icon";
     public static final String COL_CAT_TYPE = "type"; // DEBIT or CREDIT
+    public static final String COL_CAT_DESCRIPTION = "description";
 
     // BUDGETS TABLE
     public static final String TABLE_BUDGETS = "budgets";
@@ -91,7 +87,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             + COL_CAT_USER_ID + " TEXT NOT NULL, "
             + COL_CAT_NAME + " TEXT NOT NULL, "
             + COL_CAT_ICON + " TEXT, "
-            + COL_CAT_TYPE + " TEXT NOT NULL)";
+            + COL_CAT_TYPE + " TEXT NOT NULL, "
+            + COL_CAT_DESCRIPTION + " TEXT)";
 
     private static final String CREATE_TABLE_BUDGETS = "CREATE TABLE " + TABLE_BUDGETS + " ("
             + COL_BUDGET_ID + " TEXT PRIMARY KEY, "
@@ -141,6 +138,21 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 db.execSQL("ALTER TABLE " + TABLE_USERS + " ADD COLUMN " + COL_USER_PHOTO + " TEXT");
             } catch (Exception ignored) {}
         }
+        if (oldVersion < 3) {
+            try {
+                db.execSQL("ALTER TABLE " + TABLE_CATEGORIES + " ADD COLUMN " + COL_CAT_DESCRIPTION + " TEXT");
+            } catch (Exception ignored) {}
+        }
+    }
+
+    public void clearUserData(String userId) {
+        if (userId == null) return;
+        SQLiteDatabase db = getWritableDatabase();
+        db.delete(TABLE_USERS, COL_USER_UID + " = ?", new String[]{userId});
+        db.delete(TABLE_CATEGORIES, COL_CAT_USER_ID + " = ?", new String[]{userId});
+        db.delete(TABLE_BUDGETS, COL_BUDGET_USER_ID + " = ?", new String[]{userId});
+        db.delete(TABLE_TRANSACTIONS, COL_TRANS_USER_ID + " = ?", new String[]{userId});
+        db.delete(TABLE_NOTIFICATIONS, COL_NOTIF_USER_ID + " = ?", new String[]{userId});
     }
 
     // ==========================================
@@ -185,7 +197,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     // ==========================================
-    // CATEGORY CRUD & HELPERS
+    // CATEGORY CRUD
     // ==========================================
     public long insertCategory(Category category) {
         SQLiteDatabase db = getWritableDatabase();
@@ -195,14 +207,16 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put(COL_CAT_NAME, category.getName());
         values.put(COL_CAT_ICON, category.getIcon());
         values.put(COL_CAT_TYPE, category.getType());
+        values.put(COL_CAT_DESCRIPTION, category.getDescription());
         return db.insertWithOnConflict(TABLE_CATEGORIES, null, values, SQLiteDatabase.CONFLICT_REPLACE);
     }
 
     public List<Category> getCategoriesByType(String userId, String type) {
         List<Category> list = new ArrayList<>();
         SQLiteDatabase db = getReadableDatabase();
-        Cursor cursor = db.query(TABLE_CATEGORIES, null, COL_CAT_USER_ID + " = ? AND " + COL_CAT_TYPE + " = ?",
-                new String[]{userId, type}, null, null, COL_CAT_NAME + " ASC");
+        Cursor cursor = db.query(TABLE_CATEGORIES, null,
+                COL_CAT_USER_ID + " = ? AND " + COL_CAT_TYPE + " = ?",
+                new String[]{userId, type}, null, null, null);
         try {
             while (cursor.moveToNext()) {
                 list.add(cursorToCategory(cursor));
@@ -237,24 +251,38 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         String name = cursor.getString(cursor.getColumnIndexOrThrow(COL_CAT_NAME));
         String icon = cursor.getString(cursor.getColumnIndexOrThrow(COL_CAT_ICON));
         String type = cursor.getString(cursor.getColumnIndexOrThrow(COL_CAT_TYPE));
-        return new Category(id, userId, name, icon, type);
+        int descIdx = cursor.getColumnIndex(COL_CAT_DESCRIPTION);
+        String description = descIdx != -1 ? cursor.getString(descIdx) : "Custom category";
+        return new Category(id, userId, name, icon, type, description);
     }
 
     public List<Category> seedDefaultCategories(String userId) {
         List<Category> seeded = new ArrayList<>();
-        // Debit Default Categories
         String[] debitNames = {"Food", "Transport", "Shopping", "Education", "Entertainment", "Utilities"};
         String[] debitIcons = {"ic_food", "ic_transport", "ic_shopping", "ic_education", "ic_entertainment", "ic_utilities"};
+        String[] debitDescs = {
+                "Food, supermarkets & daily pantry",
+                "Uber, metro passes & fuel",
+                "Apparel, gadgets & gifts",
+                "Books, courses & tuition",
+                "Streaming, cinema & pubs",
+                "Electricity, water & internet"
+        };
         for (int i = 0; i < debitNames.length; i++) {
-            Category c = new Category(UUID.randomUUID().toString(), userId, debitNames[i], debitIcons[i], "DEBIT");
+            Category c = new Category(UUID.randomUUID().toString(), userId, debitNames[i], debitIcons[i], "DEBIT", debitDescs[i]);
             insertCategory(c);
             seeded.add(c);
         }
-        // Credit Default Categories
         String[] creditNames = {"Salary", "Freelance", "Gift", "Investment"};
         String[] creditIcons = {"ic_salary", "ic_freelance", "ic_gift", "ic_investment"};
+        String[] creditDescs = {
+                "Monthly employment pay",
+                "Client projects & side gigs",
+                "Presents & bonuses",
+                "Dividends, stocks & crypto"
+        };
         for (int i = 0; i < creditNames.length; i++) {
-            Category c = new Category(UUID.randomUUID().toString(), userId, creditNames[i], creditIcons[i], "CREDIT");
+            Category c = new Category(UUID.randomUUID().toString(), userId, creditNames[i], creditIcons[i], "CREDIT", creditDescs[i]);
             insertCategory(c);
             seeded.add(c);
         }
@@ -323,6 +351,29 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return total;
     }
 
+    public double getCategorySpending(String userId, String categoryId, int month, int year) {
+        double total = 0.0;
+        SQLiteDatabase db = getReadableDatabase();
+        String startDate = String.format(Locale.US, "%d-%02d-01", year, month);
+        int lastDay = 31;
+        if (month == 4 || month == 6 || month == 9 || month == 11) lastDay = 30;
+        else if (month == 2) lastDay = 28;
+        String endDate = String.format(Locale.US, "%d-%02d-%02d", year, month, lastDay);
+
+        Cursor cursor = db.rawQuery("SELECT SUM(" + COL_TRANS_AMOUNT + ") FROM " + TABLE_TRANSACTIONS +
+                        " WHERE " + COL_TRANS_USER_ID + " = ? AND " + COL_TRANS_CATEGORY_ID + " = ? AND " +
+                        COL_TRANS_TYPE + " = 'DEBIT' AND " + COL_TRANS_DATE + " BETWEEN ? AND ?",
+                new String[]{userId, categoryId, startDate, endDate});
+        try {
+            if (cursor.moveToFirst()) {
+                total = cursor.getDouble(0);
+            }
+        } finally {
+            cursor.close();
+        }
+        return total;
+    }
+
     public int deleteBudget(String id) {
         SQLiteDatabase db = getWritableDatabase();
         return db.delete(TABLE_BUDGETS, COL_BUDGET_ID + " = ?", new String[]{id});
@@ -339,7 +390,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     // ==========================================
-    // TRANSACTION CRUD & HELPERS
+    // TRANSACTION CRUD
     // ==========================================
     public long insertTransaction(Transaction transaction) {
         SQLiteDatabase db = getWritableDatabase();
@@ -356,42 +407,50 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return db.insertWithOnConflict(TABLE_TRANSACTIONS, null, values, SQLiteDatabase.CONFLICT_REPLACE);
     }
 
-    public List<Transaction> getTransactions(String userId, String type, String searchText, String categoryId, Integer month, Integer year, String date) {
+    public List<Transaction> getTransactions(String userId, String type, String searchQuery, String categoryId, Integer month, Integer year, String accountName) {
         List<Transaction> list = new ArrayList<>();
         SQLiteDatabase db = getReadableDatabase();
 
-        StringBuilder query = new StringBuilder(COL_TRANS_USER_ID + " = ?");
-        List<String> argsList = new ArrayList<>();
-        argsList.add(userId);
+        StringBuilder query = new StringBuilder("SELECT * FROM " + TABLE_TRANSACTIONS + " WHERE " + COL_TRANS_USER_ID + " = ?");
+        List<String> args = new ArrayList<>();
+        args.add(userId);
 
         if (type != null && !type.isEmpty()) {
             query.append(" AND ").append(COL_TRANS_TYPE).append(" = ?");
-            argsList.add(type);
-        }
-        if (categoryId != null && !categoryId.isEmpty()) {
-            query.append(" AND ").append(COL_TRANS_CATEGORY_ID).append(" = ?");
-            argsList.add(categoryId);
-        }
-        if (date != null && !date.isEmpty()) {
-            query.append(" AND ").append(COL_TRANS_DATE).append(" = ?");
-            argsList.add(date);
-        } else {
-            if (month != null && year != null) {
-                String monthStr = String.format(Locale.US, "%02d", month);
-                String pattern = year + "-" + monthStr + "-%";
-                query.append(" AND ").append(COL_TRANS_DATE).append(" LIKE ?");
-                argsList.add(pattern);
-            }
-        }
-        if (searchText != null && !searchText.trim().isEmpty()) {
-            query.append(" AND (").append(COL_TRANS_DESCRIPTION).append(" LIKE ? OR ").append(COL_TRANS_ACCOUNT_NAME).append(" LIKE ?)");
-            String searchPattern = "%" + searchText.trim() + "%";
-            argsList.add(searchPattern);
-            argsList.add(searchPattern);
+            args.add(type);
         }
 
-        String[] args = argsList.toArray(new String[0]);
-        Cursor cursor = db.query(TABLE_TRANSACTIONS, null, query.toString(), args, null, null, COL_TRANS_DATE + " DESC, " + COL_TRANS_CREATED_AT + " DESC");
+        if (searchQuery != null && !searchQuery.trim().isEmpty()) {
+            query.append(" AND (").append(COL_TRANS_DESCRIPTION).append(" LIKE ? OR ").append(COL_TRANS_ACCOUNT_NAME).append(" LIKE ?) ");
+            args.add("%" + searchQuery.trim() + "%");
+            args.add("%" + searchQuery.trim() + "%");
+        }
+
+        if (categoryId != null && !categoryId.isEmpty()) {
+            query.append(" AND ").append(COL_TRANS_CATEGORY_ID).append(" = ?");
+            args.add(categoryId);
+        }
+
+        if (month != null && year != null) {
+            String startDate = String.format(Locale.US, "%d-%02d-01", year, month);
+            int lastDay = 31;
+            if (month == 4 || month == 6 || month == 9 || month == 11) lastDay = 30;
+            else if (month == 2) lastDay = 28;
+            String endDate = String.format(Locale.US, "%d-%02d-%02d", year, month, lastDay);
+
+            query.append(" AND ").append(COL_TRANS_DATE).append(" BETWEEN ? AND ?");
+            args.add(startDate);
+            args.add(endDate);
+        }
+
+        if (accountName != null && !accountName.isEmpty() && !accountName.equals("All Accounts")) {
+            query.append(" AND ").append(COL_TRANS_ACCOUNT_NAME).append(" = ?");
+            args.add(accountName);
+        }
+
+        query.append(" ORDER BY ").append(COL_TRANS_DATE).append(" DESC, ").append(COL_TRANS_CREATED_AT).append(" DESC");
+
+        Cursor cursor = db.rawQuery(query.toString(), args.toArray(new String[0]));
         try {
             while (cursor.moveToNext()) {
                 list.add(cursorToTransaction(cursor));
@@ -402,28 +461,33 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return list;
     }
 
-    public double getTotalByType(String userId, String type) {
-        double total = 0.0;
+    public List<Transaction> getRecentTransactions(String userId, int limit) {
+        List<Transaction> list = new ArrayList<>();
         SQLiteDatabase db = getReadableDatabase();
-        Cursor cursor = db.rawQuery("SELECT SUM(" + COL_TRANS_AMOUNT + ") FROM " + TABLE_TRANSACTIONS +
-                " WHERE " + COL_TRANS_USER_ID + " = ? AND " + COL_TRANS_TYPE + " = ?", new String[]{userId, type});
+        Cursor cursor = db.query(TABLE_TRANSACTIONS, null, COL_TRANS_USER_ID + " = ?", new String[]{userId},
+                null, null, COL_TRANS_DATE + " DESC, " + COL_TRANS_CREATED_AT + " DESC", String.valueOf(limit));
         try {
-            if (cursor.moveToFirst()) {
-                total = cursor.getDouble(0);
+            while (cursor.moveToNext()) {
+                list.add(cursorToTransaction(cursor));
             }
         } finally {
             cursor.close();
         }
-        return total;
+        return list;
     }
 
     public double getMonthlyTotalByType(String userId, int month, int year, String type) {
         double total = 0.0;
         SQLiteDatabase db = getReadableDatabase();
-        String monthStr = String.format(Locale.US, "%02d", month);
-        String pattern = year + "-" + monthStr + "-%";
+        String startDate = String.format(Locale.US, "%d-%02d-01", year, month);
+        int lastDay = 31;
+        if (month == 4 || month == 6 || month == 9 || month == 11) lastDay = 30;
+        else if (month == 2) lastDay = 28;
+        String endDate = String.format(Locale.US, "%d-%02d-%02d", year, month, lastDay);
+
         Cursor cursor = db.rawQuery("SELECT SUM(" + COL_TRANS_AMOUNT + ") FROM " + TABLE_TRANSACTIONS +
-                " WHERE " + COL_TRANS_USER_ID + " = ? AND " + COL_TRANS_TYPE + " = ? AND " + COL_TRANS_DATE + " LIKE ?", new String[]{userId, type, pattern});
+                        " WHERE " + COL_TRANS_USER_ID + " = ? AND " + COL_TRANS_TYPE + " = ? AND " + COL_TRANS_DATE + " BETWEEN ? AND ?",
+                new String[]{userId, type, startDate, endDate});
         try {
             if (cursor.moveToFirst()) {
                 total = cursor.getDouble(0);
@@ -434,13 +498,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return total;
     }
 
-    public double getCategorySpending(String userId, String categoryId, int month, int year) {
+    public double getTotalIncomeAllTime(String userId) {
         double total = 0.0;
         SQLiteDatabase db = getReadableDatabase();
-        String monthStr = String.format(Locale.US, "%02d", month);
-        String pattern = year + "-" + monthStr + "-%";
         Cursor cursor = db.rawQuery("SELECT SUM(" + COL_TRANS_AMOUNT + ") FROM " + TABLE_TRANSACTIONS +
-                " WHERE " + COL_TRANS_USER_ID + " = ? AND " + COL_TRANS_CATEGORY_ID + " = ? AND " + COL_TRANS_TYPE + " = 'DEBIT' AND " + COL_TRANS_DATE + " LIKE ?", new String[]{userId, categoryId, pattern});
+                " WHERE " + COL_TRANS_USER_ID + " = ? AND " + COL_TRANS_TYPE + " = 'CREDIT'", new String[]{userId});
         try {
             if (cursor.moveToFirst()) {
                 total = cursor.getDouble(0);
@@ -451,31 +513,19 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return total;
     }
 
-    public Map<String, Double> getMonthlyExpenseTotals(String userId) {
-        Map<String, Double> map = new HashMap<>();
-        Calendar cal = Calendar.getInstance();
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM", Locale.US);
-
-        for (int i = 5; i >= 0; i--) {
-            Calendar tempCal = (Calendar) cal.clone();
-            tempCal.add(Calendar.MONTH, -i);
-            String monthKey = sdf.format(tempCal.getTime());
-            String pattern = monthKey + "-%";
-
-            SQLiteDatabase db = getReadableDatabase();
-            Cursor cursor = db.rawQuery("SELECT SUM(" + COL_TRANS_AMOUNT + ") FROM " + TABLE_TRANSACTIONS +
-                    " WHERE " + COL_TRANS_USER_ID + " = ? AND " + COL_TRANS_TYPE + " = 'DEBIT' AND " + COL_TRANS_DATE + " LIKE ?", new String[]{userId, pattern});
-            double total = 0.0;
-            try {
-                if (cursor.moveToFirst()) {
-                    total = cursor.getDouble(0);
-                }
-            } finally {
-                cursor.close();
+    public double getTotalExpenseAllTime(String userId) {
+        double total = 0.0;
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor cursor = db.rawQuery("SELECT SUM(" + COL_TRANS_AMOUNT + ") FROM " + TABLE_TRANSACTIONS +
+                " WHERE " + COL_TRANS_USER_ID + " = ? AND " + COL_TRANS_TYPE + " = 'DEBIT'", new String[]{userId});
+        try {
+            if (cursor.moveToFirst()) {
+                total = cursor.getDouble(0);
             }
-            map.put(monthKey, total);
+        } finally {
+            cursor.close();
         }
-        return map;
+        return total;
     }
 
     public int deleteTransaction(String id) {
@@ -497,18 +547,18 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     // ==========================================
-    // NOTIFICATION CRUD & HELPERS
+    // NOTIFICATION CRUD
     // ==========================================
-    public long insertNotification(Notification notification) {
+    public long insertNotification(Notification item) {
         SQLiteDatabase db = getWritableDatabase();
         ContentValues values = new ContentValues();
-        values.put(COL_NOTIF_ID, notification.getId());
-        values.put(COL_NOTIF_USER_ID, notification.getUserId());
-        values.put(COL_NOTIF_TITLE, notification.getTitle());
-        values.put(COL_NOTIF_MESSAGE, notification.getMessage());
-        values.put(COL_NOTIF_TYPE, notification.getType());
-        values.put(COL_NOTIF_IS_READ, notification.isRead() ? 1 : 0);
-        values.put(COL_NOTIF_CREATED_AT, notification.getCreatedAt());
+        values.put(COL_NOTIF_ID, item.getId());
+        values.put(COL_NOTIF_USER_ID, item.getUserId());
+        values.put(COL_NOTIF_TITLE, item.getTitle());
+        values.put(COL_NOTIF_MESSAGE, item.getMessage());
+        values.put(COL_NOTIF_TYPE, item.getType());
+        values.put(COL_NOTIF_IS_READ, item.isRead() ? 1 : 0);
+        values.put(COL_NOTIF_CREATED_AT, item.getCreatedAt());
         return db.insertWithOnConflict(TABLE_NOTIFICATIONS, null, values, SQLiteDatabase.CONFLICT_REPLACE);
     }
 
@@ -521,10 +571,65 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             while (cursor.moveToNext()) {
                 list.add(cursorToNotification(cursor));
             }
+        } catch (Exception ignored) {}
+        finally {
+            cursor.close();
+        }
+        if (list.isEmpty()) {
+            Notification welcome = new Notification(
+                    UUID.randomUUID().toString(),
+                    userId,
+                    "Welcome to PennyTrack!",
+                    "Your personal finance & budget tracker is active and syncing.",
+                    "WELCOME",
+                    false,
+                    System.currentTimeMillis()
+            );
+            insertNotification(welcome);
+            list.add(welcome);
+        }
+        return list;
+    }
+
+    public boolean hasUnreadNotifications(String userId) {
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor cursor = db.query(TABLE_NOTIFICATIONS, null, COL_NOTIF_USER_ID + " = ? AND " + COL_NOTIF_IS_READ + " = 0", new String[]{userId}, null, null, null);
+        try {
+            return cursor.getCount() > 0;
         } finally {
             cursor.close();
         }
-        return list;
+    }
+
+    public int markAllNotificationsAsRead(String userId) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(COL_NOTIF_IS_READ, 1);
+        return db.update(TABLE_NOTIFICATIONS, values, COL_NOTIF_USER_ID + " = ?", new String[]{userId});
+    }
+
+    public int markNotificationAsRead(String id) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(COL_NOTIF_IS_READ, 1);
+        return db.update(TABLE_NOTIFICATIONS, values, COL_NOTIF_ID + " = ?", new String[]{id});
+    }
+
+    public boolean notificationExistsRecently(String userId, String title, String type, long windowMs) {
+        SQLiteDatabase db = getReadableDatabase();
+        long threshold = System.currentTimeMillis() - windowMs;
+        Cursor cursor = db.query(TABLE_NOTIFICATIONS, null,
+                COL_NOTIF_USER_ID + " = ? AND " + COL_NOTIF_TITLE + " = ? AND " + COL_NOTIF_TYPE + " = ? AND " + COL_NOTIF_CREATED_AT + " > ?",
+                new String[]{userId, title, type, String.valueOf(tokenString(threshold))}, null, null, null);
+        try {
+            return cursor.getCount() > 0;
+        } finally {
+            cursor.close();
+        }
+    }
+
+    private String tokenString(long val) {
+        return String.valueOf(val);
     }
 
     public int deleteNotification(String id) {
@@ -532,93 +637,17 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return db.delete(TABLE_NOTIFICATIONS, COL_NOTIF_ID + " = ?", new String[]{id});
     }
 
-    public void markNotificationAsRead(String notifId) {
-        SQLiteDatabase db = getWritableDatabase();
-        ContentValues values = new ContentValues();
-        values.put(COL_NOTIF_IS_READ, 1);
-        db.update(TABLE_NOTIFICATIONS, values, COL_NOTIF_ID + " = ?", new String[]{notifId});
-    }
-
-    public void markAllNotificationsAsRead(String userId) {
-        SQLiteDatabase db = getWritableDatabase();
-        ContentValues values = new ContentValues();
-        values.put(COL_NOTIF_IS_READ, 1);
-        db.update(TABLE_NOTIFICATIONS, values, COL_NOTIF_USER_ID + " = ?", new String[]{userId});
-    }
-
-    public boolean notificationExistsRecently(String userId, String title, String type, long windowMs) {
-        SQLiteDatabase db = getReadableDatabase();
-        long cutoff = System.currentTimeMillis() - windowMs;
-        Cursor cursor = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_NOTIFICATIONS +
-                " WHERE " + COL_NOTIF_USER_ID + " = ? AND " + COL_NOTIF_TITLE + " = ? AND " + COL_NOTIF_TYPE + " = ? AND " + COL_NOTIF_CREATED_AT + " > ?",
-                new String[]{userId, title, type, String.valueOf(cutoff)});
-        try {
-            if (cursor.moveToFirst()) {
-                return cursor.getInt(0) > 0;
-            }
-        } finally {
-            cursor.close();
-        }
-        return false;
-    }
-
-    public boolean hasUnreadNotifications(String userId) {
-        SQLiteDatabase db = getReadableDatabase();
-        Cursor cursor = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_NOTIFICATIONS +
-                " WHERE " + COL_NOTIF_USER_ID + " = ? AND " + COL_NOTIF_IS_READ + " = 0", new String[]{userId});
-        try {
-            if (cursor.moveToFirst()) {
-                return cursor.getInt(0) > 0;
-            }
-        } finally {
-            cursor.close();
-        }
-        return false;
-    }
-
-    public double getTotalIncomeAllTime(String userId) {
-        return getTotalByType(userId, "CREDIT");
-    }
-
-    public double getTotalExpenseAllTime(String userId) {
-        return getTotalByType(userId, "DEBIT");
-    }
-
-    public List<Transaction> getRecentTransactions(String userId, int limit) {
-        List<Transaction> list = new ArrayList<>();
-        SQLiteDatabase db = getReadableDatabase();
-        Cursor cursor = db.query(TABLE_TRANSACTIONS, null, COL_TRANS_USER_ID + " = ?",
-                new String[]{userId}, null, null, COL_TRANS_DATE + " DESC, " + COL_TRANS_CREATED_AT + " DESC", String.valueOf(limit));
-        try {
-            while (cursor.moveToNext()) {
-                list.add(cursorToTransaction(cursor));
-            }
-        } finally {
-            cursor.close();
-        }
-        return list;
-    }
-
     private Notification cursorToNotification(Cursor cursor) {
         String id = cursor.getString(cursor.getColumnIndexOrThrow(COL_NOTIF_ID));
-        String userId = cursor.getString(cursor.getColumnIndexOrThrow(COL_NOTIF_USER_ID));
         String title = cursor.getString(cursor.getColumnIndexOrThrow(COL_NOTIF_TITLE));
         String message = cursor.getString(cursor.getColumnIndexOrThrow(COL_NOTIF_MESSAGE));
         String type = cursor.getString(cursor.getColumnIndexOrThrow(COL_NOTIF_TYPE));
         boolean isRead = cursor.getInt(cursor.getColumnIndexOrThrow(COL_NOTIF_IS_READ)) == 1;
         long createdAt = cursor.getLong(cursor.getColumnIndexOrThrow(COL_NOTIF_CREATED_AT));
-        return new Notification(id, userId, title, message, type, isRead, createdAt);
+        return new Notification(id, userIdForNotification(cursor), title, message, type, isRead, createdAt);
     }
 
-    // ==========================================
-    // USER DATA CLEAR (For Sync)
-    // ==========================================
-    public void clearUserData(String userId) {
-        SQLiteDatabase db = getWritableDatabase();
-        db.delete(TABLE_USERS, COL_USER_UID + " = ?", new String[]{userId});
-        db.delete(TABLE_CATEGORIES, COL_CAT_USER_ID + " = ?", new String[]{userId});
-        db.delete(TABLE_BUDGETS, COL_BUDGET_USER_ID + " = ?", new String[]{userId});
-        db.delete(TABLE_TRANSACTIONS, COL_TRANS_USER_ID + " = ?", new String[]{userId});
-        db.delete(TABLE_NOTIFICATIONS, COL_NOTIF_USER_ID + " = ?", new String[]{userId});
+    private String userIdForNotification(Cursor cursor) {
+        return cursor.getString(cursor.getColumnIndexOrThrow(COL_NOTIF_USER_ID));
     }
 }

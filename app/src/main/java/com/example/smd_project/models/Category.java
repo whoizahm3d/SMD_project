@@ -5,7 +5,8 @@ public class Category {
     private String userId;
     private String name;
     private String icon;
-    private String type; // "DEBIT" or "CREDIT"
+    private String type; // DEBIT or CREDIT
+    private String description;
 
     public Category() {
     }
@@ -16,6 +17,16 @@ public class Category {
         this.name = name;
         this.icon = icon;
         this.type = type;
+        this.description = "Custom category";
+    }
+
+    public Category(String id, String userId, String name, String icon, String type, String description) {
+        this.id = id;
+        this.userId = userId;
+        this.name = name;
+        this.icon = icon;
+        this.type = type;
+        this.description = description != null ? description : "Custom category";
     }
 
     public String getId() {
@@ -56,5 +67,13 @@ public class Category {
 
     public void setType(String type) {
         this.type = type;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
     }
 }

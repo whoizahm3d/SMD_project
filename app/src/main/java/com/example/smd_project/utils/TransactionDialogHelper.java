@@ -1,18 +1,19 @@
 package com.example.smd_project.utils;
 
 import android.app.DatePickerDialog;
+import android.app.Dialog;
 import android.content.Context;
 import android.text.Editable;
+import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -20,156 +21,237 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 
 import com.example.smd_project.R;
+import com.example.smd_project.adapters.TransactionAdapter;
 import com.example.smd_project.database.DatabaseHelper;
 import com.example.smd_project.database.FirebaseSyncHelper;
 import com.example.smd_project.models.Budget;
 import com.example.smd_project.models.Category;
-import com.example.smd_project.models.Notification;
 import com.example.smd_project.models.Transaction;
+import com.example.smd_project.models.User;
 
-import java.util.ArrayList;
+import java.text.DecimalFormat;
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.UUID;
 
 public class TransactionDialogHelper {
 
     public static void showAddEditTransactionDialog(
             Context context,
-            String type, // "DEBIT" or "CREDIT"
-            Transaction existingTransaction,
+            String type,
+            Transaction existingTx,
             DatabaseHelper dbHelper,
             FirebaseSyncHelper syncHelper,
             SessionManager sessionManager,
-            Runnable onComplete) {
+            Runnable onSaved) {
 
-        AlertDialog.Builder builder = new AlertDialog.Builder(context);
-        View view = LayoutInflater.from(context).inflate(R.layout.dialog_add_edit_transaction, null);
-        builder.setView(view);
-        AlertDialog dialog = builder.create();
+        Dialog dialog = new Dialog(context, android.R.style.Theme_Material_NoActionBar_Fullscreen);
+        View view = LayoutInflater.from(context).inflate(R.layout.dialog_add_edit_transaction_full, null);
+        dialog.setContentView(view);
         if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            dialog.getWindow().setBackgroundDrawableResource(R.color.bg_dark);
         }
 
-        TextView tvDialogTitle = view.findViewById(R.id.tvDialogTitle);
-        EditText etAmount = view.findViewById(R.id.etAmount);
-        EditText etAccountName = view.findViewById(R.id.etAccountName);
-        Spinner spCategory = view.findViewById(R.id.spCategory);
-        LinearLayout llCategoryBudgetInfo = view.findViewById(R.id.llCategoryBudgetInfo);
-        TextView tvCategoryBudgetSpentRemaining = view.findViewById(R.id.tvCategoryBudgetSpentRemaining);
-        ProgressBar pbCategoryBudgetProgress = view.findViewById(R.id.pbCategoryBudgetProgress);
-        EditText etDescription = view.findViewById(R.id.etDescription);
-        TextView tvDate = view.findViewById(R.id.tvDate);
-        Button btnSaveTransaction = view.findViewById(R.id.btnSaveTransaction);
-        Button btnCancelTransaction = view.findViewById(R.id.btnCancelTransaction);
+        boolean isEdit = (existingTx != null);
+        String userId = sessionManager.getUserId();
+        User user = dbHelper.getUser(userId);
+        String accountName = (user != null && user.getAccountName() != null) ? user.getAccountName() : "Main Account";
 
-        boolean isEdit = (existingTransaction != null);
-        boolean isDebit = "DEBIT".equalsIgnoreCase(type);
+        // UI Bindings
+        ImageButton btnClose = view.findViewById(R.id.btnCloseDialog);
+        TextView tvTitle = view.findViewById(R.id.tvFullDialogTitle);
+        EditText etAmount = view.findViewById(R.id.etFullAmount);
+        TextView tvAccountName = view.findViewById(R.id.tvFullAccountName);
 
-        String dialogTitle = (isEdit ? "Edit " : "Add ") + (isDebit ? "Expense" : "Income");
-        tvDialogTitle.setText(dialogTitle);
-        tvDialogTitle.setTextColor(ContextCompat.getColor(context, isDebit ? R.color.red_expense : R.color.green_income));
+        View btnToggleCategory = view.findViewById(R.id.btnToggleCategoryExpand);
+        LinearLayout llCategoryPanel = view.findViewById(R.id.llCategoryExpandedPanel);
+        ImageView ivCatChevron = view.findViewById(R.id.ivCategoryChevron);
+        ImageView ivSelectedIcon = view.findViewById(R.id.ivSelectedCategoryIcon);
+        TextView tvSelectedCatName = view.findViewById(R.id.tvSelectedCategoryName);
+        LinearLayout llCategoryListContainer = view.findViewById(R.id.llCategoryListContainer);
+        View btnCreateNewCatInline = view.findViewById(R.id.btnCreateNewCategoryInline);
+        TextView tvCreateCatSubtitle = view.findViewById(R.id.tvCreateCatSubtitle);
 
-        String defaultAccount = sessionManager.getUserName() != null ? sessionManager.getUserName() + " Account" : "Cash Account";
-        etAccountName.setText(isEdit ? existingTransaction.getAccountName() : defaultAccount);
+        View btnPickDate = view.findViewById(R.id.btnPickDate);
+        TextView tvDateValue = view.findViewById(R.id.tvFullDateValue);
+        EditText etNote = view.findViewById(R.id.etFullNote);
+
+        LinearLayout cardBudgetInfo = view.findViewById(R.id.cardFullBudgetInfo);
+        TextView tvBudgetCategoryTitle = view.findViewById(R.id.tvFullBudgetCategoryTitle);
+        TextView tvBudgetSpentLimit = view.findViewById(R.id.tvFullBudgetSpentLimit);
+        ProgressBar pbBudgetProgress = view.findViewById(R.id.pbFullBudgetProgress);
+        TextView tvBudgetUtilized = view.findViewById(R.id.tvFullBudgetUtilized);
+        TextView tvBudgetRemaining = view.findViewById(R.id.tvFullBudgetRemaining);
+
+        Button btnCancel = view.findViewById(R.id.btnFullCancel);
+        Button btnSave = view.findViewById(R.id.btnFullSave);
+
+        tvTitle.setText(isEdit ? "Edit Transaction" : "New Transaction");
+        tvAccountName.setText(accountName);
+
+        // Date state
+        final Calendar calendar = Calendar.getInstance();
+        final String[] selectedDateStr = {isEdit ? existingTx.getDate() : DateUtils.getCurrentDateString()};
+        if (isEdit) {
+            try {
+                SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+                calendar.setTime(sdf.parse(existingTx.getDate()));
+            } catch (Exception ignored) {}
+        }
+        tvDateValue.setText(DateUtils.formatDateDisplay(selectedDateStr[0]));
+
+        // Selected Category state
+        final Category[] selectedCategory = {null};
+        List<Category> categories = dbHelper.getCategoriesByType(userId, type);
 
         if (isEdit) {
-            etAmount.setText(String.format(Locale.US, "%.2f", existingTransaction.getAmount()));
-            etDescription.setText(existingTransaction.getDescription());
-            tvDate.setText(existingTransaction.getDate());
-        } else {
-            tvDate.setText(DateUtils.getCurrentDateString());
+            selectedCategory[0] = dbHelper.getCategoryById(existingTx.getCategoryId());
+            if (selectedCategory[0] != null) {
+                ivSelectedIcon.setVisibility(View.VISIBLE);
+                ivSelectedIcon.setImageResource(TransactionAdapter.getCategoryIconRes(selectedCategory[0].getIcon()));
+                tvSelectedCatName.setText(selectedCategory[0].getName());
+            }
+        } else if (!categories.isEmpty()) {
+            selectedCategory[0] = categories.get(0);
+            ivSelectedIcon.setVisibility(View.VISIBLE);
+            ivSelectedIcon.setImageResource(TransactionAdapter.getCategoryIconRes(selectedCategory[0].getIcon()));
+            tvSelectedCatName.setText(selectedCategory[0].getName());
         }
 
-        tvDate.setOnClickListener(v -> {
-            String[] dateParts = tvDate.getText().toString().split("-");
-            int pickerYear = DateUtils.getCurrentYear();
-            int pickerMonth = DateUtils.getCurrentMonth() - 1;
-            int pickerDay = 1;
-            if (dateParts.length == 3) {
-                try {
-                    pickerYear = Integer.parseInt(dateParts[0]);
-                    pickerMonth = Integer.parseInt(dateParts[1]) - 1;
-                    pickerDay = Integer.parseInt(dateParts[2]);
-                } catch (Exception ignored) {}
-            }
-            DatePickerDialog datePicker = new DatePickerDialog(context, (view1, selectedYear, selectedMonth, selectedDay) -> {
-                String formattedDate = String.format(Locale.US, "%04d-%02d-%02d", selectedYear, selectedMonth + 1, selectedDay);
-                tvDate.setText(formattedDate);
-                updateBudgetDisplay(dbHelper, sessionManager.getUserId(), spCategory, tvDate, etAmount, llCategoryBudgetInfo, tvCategoryBudgetSpentRemaining, pbCategoryBudgetProgress, isDebit, existingTransaction);
-            }, pickerYear, pickerMonth, pickerDay);
-            datePicker.show();
-        });
+        // Subtitle for credit vs debit create category
+        if ("CREDIT".equalsIgnoreCase(type)) {
+            tvCreateCatSubtitle.setText("Custom icon & name");
+        } else {
+            tvCreateCatSubtitle.setText("Custom icon, name & limit");
+        }
 
-        final List<Category> categoryList = new ArrayList<>();
-        Runnable populateCategoriesRunnable = () -> {
-            categoryList.clear();
-            List<Category> fetched = dbHelper.getCategoriesByType(sessionManager.getUserId(), type);
-            categoryList.addAll(fetched);
+        // Populate Categories List in Panel
+        Runnable refreshCategoryList = () -> {
+            llCategoryListContainer.removeAllViews();
+            List<Category> currentCats = dbHelper.getCategoriesByType(userId, type);
+            for (Category cat : currentCats) {
+                View rowView = LayoutInflater.from(context).inflate(R.layout.item_category_picker_row, llCategoryListContainer, false);
+                ImageView ivRowIcon = rowView.findViewById(R.id.ivPickerCategoryIcon);
+                TextView tvRowName = rowView.findViewById(R.id.tvPickerCategoryName);
+                TextView tvRowDesc = rowView.findViewById(R.id.tvPickerCategoryDesc);
+                ImageView ivCheck = rowView.findViewById(R.id.ivPickerCheckmark);
 
-            List<String> spinnerNames = new ArrayList<>();
-            for (Category c : categoryList) {
-                spinnerNames.add(c.getName());
-            }
-            spinnerNames.add("+ Create New Category");
+                ivRowIcon.setImageResource(TransactionAdapter.getCategoryIconRes(cat.getIcon()));
+                tvRowName.setText(cat.getName());
+                tvRowDesc.setText(cat.getDescription() != null ? cat.getDescription() : "Custom category");
 
-            ArrayAdapter<String> adapter = new ArrayAdapter<>(context, android.R.layout.simple_spinner_item, spinnerNames);
-            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-            spCategory.setAdapter(adapter);
-
-            if (isEdit && existingTransaction.getCategoryId() != null) {
-                for (int i = 0; i < categoryList.size(); i++) {
-                    if (Objects.equals(categoryList.get(i).getId(), existingTransaction.getCategoryId())) {
-                        spCategory.setSelection(i);
-                        break;
-                    }
+                boolean isSelected = (selectedCategory[0] != null && selectedCategory[0].getId().equals(cat.getId()));
+                if (isSelected) {
+                    ivCheck.setVisibility(View.VISIBLE);
+                    rowView.setBackgroundResource(R.drawable.bg_button_secondary);
+                } else {
+                    ivCheck.setVisibility(View.GONE);
+                    rowView.setBackgroundResource(R.drawable.bg_card_dark);
                 }
+
+                rowView.setOnClickListener(v -> {
+                    selectedCategory[0] = cat;
+                    ivSelectedIcon.setVisibility(View.VISIBLE);
+                    ivSelectedIcon.setImageResource(TransactionAdapter.getCategoryIconRes(cat.getIcon()));
+                    tvSelectedCatName.setText(cat.getName());
+                    llCategoryPanel.setVisibility(View.GONE);
+                    ivCatChevron.animate().rotation(0f).setDuration(200).start();
+                    updateBudgetCard(context, userId, selectedCategory[0], etAmount, cardBudgetInfo, tvBudgetCategoryTitle, tvBudgetSpentLimit, pbBudgetProgress, tvBudgetUtilized, tvBudgetRemaining, dbHelper);
+                });
+
+                llCategoryListContainer.addView(rowView);
             }
         };
 
-        populateCategoriesRunnable.run();
+        refreshCategoryList.run();
 
-        spCategory.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view1, int position, long id) {
-                if (position == spCategory.getAdapter().getCount() - 1) {
-                    showCreateCategoryDialog(context, type, dbHelper, syncHelper, sessionManager, newCategory -> {
-                        populateCategoriesRunnable.run();
-                        for (int i = 0; i < categoryList.size(); i++) {
-                            if (Objects.equals(categoryList.get(i).getId(), newCategory.getId())) {
-                                spCategory.setSelection(i);
-                                break;
-                            }
-                        }
-                    });
-                } else {
-                    updateBudgetDisplay(dbHelper, sessionManager.getUserId(), spCategory, tvDate, etAmount, llCategoryBudgetInfo, tvCategoryBudgetSpentRemaining, pbCategoryBudgetProgress, isDebit, existingTransaction);
-                }
+        // Toggle Category Panel Expand
+        btnToggleCategory.setOnClickListener(v -> {
+            boolean isExpanded = (llCategoryPanel.getVisibility() == View.VISIBLE);
+            if (isExpanded) {
+                llCategoryPanel.setVisibility(View.GONE);
+                ivCatChevron.animate().rotation(0f).setDuration(200).start();
+            } else {
+                refreshCategoryList.run();
+                llCategoryPanel.setVisibility(View.VISIBLE);
+                ivCatChevron.animate().rotation(90f).setDuration(200).start();
             }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {}
         });
+
+        // Create New Category Dialog Inline
+        btnCreateNewCatInline.setOnClickListener(v -> {
+            showCreateCategoryDialog(context, type, userId, dbHelper, syncHelper, () -> {
+                refreshCategoryList.run();
+            });
+        });
+
+        // Amount formatting with thousands separators
+        if (isEdit) {
+            etAmount.setText(String.format(Locale.US, "%.0f", existingTx.getAmount()));
+        }
 
         etAmount.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                updateBudgetDisplay(dbHelper, sessionManager.getUserId(), spCategory, tvDate, etAmount, llCategoryBudgetInfo, tvCategoryBudgetSpentRemaining, pbCategoryBudgetProgress, isDebit, existingTransaction);
+            private boolean isFormatting = false;
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (isFormatting) return;
+                isFormatting = true;
+                try {
+                    String originalString = s.toString().replaceAll("[,]", "");
+                    if (!originalString.isEmpty()) {
+                        double parsed = Double.parseDouble(originalString);
+                        DecimalFormat formatter = new DecimalFormat("#,###");
+                        String formatted = formatter.format(parsed);
+                        etAmount.setText(formatted);
+                        etAmount.setSelection(formatted.length());
+                    }
+                } catch (Exception ignored) {}
+                isFormatting = false;
+
+                if ("DEBIT".equalsIgnoreCase(type)) {
+                    updateBudgetCard(context, userId, selectedCategory[0], etAmount, cardBudgetInfo, tvBudgetCategoryTitle, tvBudgetSpentLimit, pbBudgetProgress, tvBudgetUtilized, tvBudgetRemaining, dbHelper);
+                }
             }
-            @Override public void afterTextChanged(Editable s) {}
         });
 
-        btnCancelTransaction.setOnClickListener(v -> dialog.dismiss());
+        // Note
+        if (isEdit && existingTx.getDescription() != null) {
+            etNote.setText(existingTx.getDescription());
+        }
 
-        btnSaveTransaction.setOnClickListener(v -> {
-            String amountStr = etAmount.getText().toString().trim();
-            String accountNameStr = etAccountName.getText().toString().trim();
-            String descStr = etDescription.getText().toString().trim();
-            String dateStr = tvDate.getText().toString().trim();
+        // Date Picker
+        btnPickDate.setOnClickListener(v -> {
+            DatePickerDialog datePicker = new DatePickerDialog(context, (view1, year, month, dayOfMonth) -> {
+                calendar.set(year, month, dayOfMonth);
+                SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+                selectedDateStr[0] = sdf.format(calendar.getTime());
+                tvDateValue.setText(DateUtils.formatDateDisplay(selectedDateStr[0]));
+            }, calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH));
+            datePicker.show();
+        });
 
+        // Initial budget card update for Debit
+        if ("DEBIT".equalsIgnoreCase(type) && selectedCategory[0] != null) {
+            updateBudgetCard(context, userId, selectedCategory[0], etAmount, cardBudgetInfo, tvBudgetCategoryTitle, tvBudgetSpentLimit, pbBudgetProgress, tvBudgetUtilized, tvBudgetRemaining, dbHelper);
+        } else {
+            cardBudgetInfo.setVisibility(View.GONE);
+        }
+
+        // Cancel
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
+        btnClose.setOnClickListener(v -> dialog.dismiss());
+
+        // Save
+        btnSave.setOnClickListener(v -> {
+            String amountStr = etAmount.getText().toString().replaceAll("[,]", "").trim();
             if (amountStr.isEmpty()) {
-                etAmount.setError("Enter amount");
+                etAmount.setError("Amount is required");
                 etAmount.requestFocus();
                 return;
             }
@@ -188,303 +270,161 @@ public class TransactionDialogHelper {
                 return;
             }
 
-            if (spCategory.getSelectedItemPosition() >= categoryList.size()) {
-                Toast.makeText(context, "Please select a valid category", Toast.LENGTH_SHORT).show();
+            if (selectedCategory[0] == null) {
+                Toast.makeText(context, "Please select a category", Toast.LENGTH_SHORT).show();
                 return;
             }
 
-            Category selectedCategory = categoryList.get(spCategory.getSelectedItemPosition());
+            String note = etNote.getText().toString().trim();
 
-            int month = DateUtils.getMonthFromDate(dateStr);
-            int year = DateUtils.getYearFromDate(dateStr);
-
-            if (isDebit) {
-                Budget categoryBudget = dbHelper.getBudget(sessionManager.getUserId(), selectedCategory.getId(), month, year);
-                if (categoryBudget != null && categoryBudget.getAmount() > 0) {
-                    double currentSpent = dbHelper.getCategorySpending(sessionManager.getUserId(), selectedCategory.getId(), month, year);
-                    if (isEdit && Objects.equals(selectedCategory.getId(), existingTransaction.getCategoryId())) {
-                        currentSpent -= existingTransaction.getAmount();
-                        if (currentSpent < 0) currentSpent = 0;
+            // Check Budget Exceeded for Debit
+            if ("DEBIT".equalsIgnoreCase(type)) {
+                int m = DateUtils.getMonthFromDate(selectedDateStr[0]);
+                int y = DateUtils.getYearFromDate(selectedDateStr[0]);
+                Budget budget = dbHelper.getBudget(userId, selectedCategory[0].getId(), m, y);
+                if (budget != null) {
+                    double currentSpent = dbHelper.getCategorySpending(userId, selectedCategory[0].getId(), m, y);
+                    if (isEdit) {
+                        currentSpent -= existingTx.getAmount(); // exclude existing tx from current spent
                     }
-                    double projectedSpent = currentSpent + amount;
-
-                    if (projectedSpent > categoryBudget.getAmount()) {
-                        showBudgetExceededDialog(context, selectedCategory, categoryBudget, currentSpent, amount, dbHelper, syncHelper, updatedBudget -> {
-                            saveTransactionInternal(context, isEdit, existingTransaction, sessionManager.getUserId(), type, amount, accountNameStr, selectedCategory.getId(), descStr, dateStr, dbHelper, syncHelper);
-                            dialog.dismiss();
-                            if (onComplete != null) onComplete.run();
-                        }, () -> {
-                            saveTransactionInternal(context, isEdit, existingTransaction, sessionManager.getUserId(), type, amount, accountNameStr, selectedCategory.getId(), descStr, dateStr, dbHelper, syncHelper);
-
-                            String notifId = UUID.randomUUID().toString();
-                            Notification notification = new Notification(notifId, sessionManager.getUserId(), "Budget Exceeded!",
-                                    "Your spending in " + selectedCategory.getName() + " exceeded the monthly budget limit.", "BUDGET_WARNING", false, System.currentTimeMillis());
-                            dbHelper.insertNotification(notification);
-                            syncHelper.uploadNotification(notification);
-
-                            dialog.dismiss();
-                            if (onComplete != null) onComplete.run();
+                    if ((currentSpent + amount) > budget.getAmount()) {
+                        showBudgetExceededDialog(context, selectedCategory[0].getName(), budget.getAmount(), currentSpent + amount, () -> {
+                            executeSave(dialog, userId, type, amount, accountName, selectedCategory[0].getId(), note, selectedDateStr[0], existingTx, dbHelper, syncHelper, onSaved);
                         });
                         return;
                     }
                 }
             }
 
-            saveTransactionInternal(context, isEdit, existingTransaction, sessionManager.getUserId(), type, amount, accountNameStr, selectedCategory.getId(), descStr, dateStr, dbHelper, syncHelper);
-            dialog.dismiss();
-            if (onComplete != null) onComplete.run();
+            executeSave(dialog, userId, type, amount, accountName, selectedCategory[0].getId(), note, selectedDateStr[0], existingTx, dbHelper, syncHelper, onSaved);
         });
 
         dialog.show();
     }
 
-    private static void updateBudgetDisplay(
-            DatabaseHelper dbHelper, String userId,
-            Spinner spCategory, TextView tvDate, EditText etAmount,
-            LinearLayout llCategoryBudgetInfo, TextView tvCategoryBudgetSpentRemaining,
-            ProgressBar pbCategoryBudgetProgress, boolean isDebit, Transaction existingTransaction) {
-
-        if (!isDebit || spCategory.getSelectedItem() == null) {
-            llCategoryBudgetInfo.setVisibility(View.GONE);
+    private static void updateBudgetCard(Context context, String userId, Category category, EditText etAmount,
+                                         LinearLayout cardBudgetInfo, TextView tvTitle, TextView tvSpentLimit,
+                                         ProgressBar pb, TextView tvUtilized, TextView tvRemaining, DatabaseHelper dbHelper) {
+        if (category == null) {
+            cardBudgetInfo.setVisibility(View.GONE);
             return;
         }
 
-        List<Category> categories = dbHelper.getCategoriesByType(userId, "DEBIT");
-        int selectedIndex = spCategory.getSelectedItemPosition();
-        if (selectedIndex < 0 || selectedIndex >= categories.size()) {
-            llCategoryBudgetInfo.setVisibility(View.GONE);
+        int m = DateUtils.getCurrentMonth();
+        int y = DateUtils.getCurrentYear();
+        Budget budget = dbHelper.getBudget(userId, category.getId(), m, y);
+
+        if (budget == null) {
+            cardBudgetInfo.setVisibility(View.GONE);
             return;
         }
 
-        Category category = categories.get(selectedIndex);
-        String dateStr = tvDate.getText().toString();
-        int month = DateUtils.getMonthFromDate(dateStr);
-        int year = DateUtils.getYearFromDate(dateStr);
+        cardBudgetInfo.setVisibility(View.VISIBLE);
+        tvTitle.setText("Monthly " + category.getName() + " Budget");
 
-        Budget budget = dbHelper.getBudget(userId, category.getId(), month, year);
-        if (budget == null || budget.getAmount() <= 0) {
-            llCategoryBudgetInfo.setVisibility(View.GONE);
-            return;
+        double spentBefore = dbHelper.getCategorySpending(userId, category.getId(), m, y);
+        String amtStr = etAmount.getText().toString().replaceAll("[,]", "").trim();
+        double typedAmt = amtStr.isEmpty() ? 0.0 : Double.parseDouble(amtStr);
+        double totalProjected = spentBefore + typedAmt;
+        double allocated = budget.getAmount();
+        double remaining = allocated - totalProjected;
+
+        tvSpentLimit.setText(String.format(Locale.US, "%s / %s", DateUtils.formatCurrency(totalProjected), DateUtils.formatCurrency(allocated)));
+
+        int percent = (allocated > 0) ? (int) ((totalProjected / allocated) * 100) : 0;
+        int displayPercent = Math.min(percent, 100);
+        pb.setProgress(displayPercent);
+        tvUtilized.setText(String.format(Locale.US, "%d%% utilized", percent));
+
+        tvRemaining.setText(String.format(Locale.US, "%s remaining", DateUtils.formatCurrency(remaining)));
+        if (totalProjected > allocated) {
+            pb.setProgressDrawable(ContextCompat.getDrawable(context, R.drawable.bg_button_secondary)); // or salmon
+            tvRemaining.setTextColor(ContextCompat.getColor(context, R.color.red_expense));
+        } else {
+            pb.setProgressDrawable(ContextCompat.getDrawable(context, R.drawable.bg_progress_bar));
+            tvRemaining.setTextColor(ContextCompat.getColor(context, R.color.green_income));
         }
-
-        double currentSpent = dbHelper.getCategorySpending(userId, category.getId(), month, year);
-        if (existingTransaction != null && Objects.equals(category.getId(), existingTransaction.getCategoryId())) {
-            currentSpent -= existingTransaction.getAmount();
-            if (currentSpent < 0) currentSpent = 0;
-        }
-
-        double inputAmount = 0.0;
-        try {
-            inputAmount = Double.parseDouble(etAmount.getText().toString().trim());
-        } catch (Exception ignored) {}
-
-        double totalProjected = currentSpent + inputAmount;
-        double remaining = budget.getAmount() - totalProjected;
-
-        llCategoryBudgetInfo.setVisibility(View.VISIBLE);
-        String infoText = String.format(Locale.US, "Spent: %s / Budget: %s (Rem: %s)",
-                DateUtils.formatCurrency(totalProjected),
-                DateUtils.formatCurrency(budget.getAmount()),
-                DateUtils.formatCurrency(remaining));
-        tvCategoryBudgetSpentRemaining.setText(infoText);
-
-        int percent = (int) ((totalProjected / budget.getAmount()) * 100);
-        if (percent > 100) percent = 100;
-        pbCategoryBudgetProgress.setProgress(percent);
     }
 
-    private static void saveTransactionInternal(
-            Context context, boolean isEdit, Transaction existingTransaction, String userId, String type,
-            double amount, String accountName, String categoryId, String description,
-            String date, DatabaseHelper dbHelper, FirebaseSyncHelper syncHelper) {
+    private static void showBudgetExceededDialog(Context context, String categoryName, double budgetLimit, double projectedSpent, Runnable onProceed) {
+        new AlertDialog.Builder(context)
+                .setTitle("Budget Exceeded")
+                .setMessage("This transaction will exceed your " + categoryName + " budget of " + DateUtils.formatCurrency(budgetLimit) +
+                        ". Projected total is " + DateUtils.formatCurrency(projectedSpent) + ".")
+                .setPositiveButton("Proceed Anyway", (d, w) -> onProceed.run())
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
 
-        String id = isEdit ? existingTransaction.getId() : UUID.randomUUID().toString();
-        long createdAt = isEdit ? existingTransaction.getCreatedAt() : System.currentTimeMillis();
+    private static void executeSave(Dialog dialog, String userId, String type, double amount, String accountName,
+                                    String categoryId, String note, String date, Transaction existingTx,
+                                    DatabaseHelper dbHelper, FirebaseSyncHelper syncHelper, Runnable onSaved) {
+        String txId = (existingTx != null) ? existingTx.getId() : UUID.randomUUID().toString();
+        long createdAt = (existingTx != null) ? existingTx.getCreatedAt() : System.currentTimeMillis();
 
-        Transaction transaction = new Transaction(id, userId, type, amount, accountName, categoryId, description, date, createdAt);
+        Transaction transaction = new Transaction(txId, userId, type, amount, accountName, categoryId, note, date, createdAt);
         dbHelper.insertTransaction(transaction);
         syncHelper.uploadTransaction(transaction);
 
-        NotificationManagerHelper.checkAndGenerateNotifications(context, userId);
+        Toast.makeText(dialog.getContext(), "Transaction Saved!", Toast.LENGTH_SHORT).show();
+        dialog.dismiss();
+        if (onSaved != null) onSaved.run();
     }
 
-    public static void showCreateCategoryDialog(
-            Context context, String type, DatabaseHelper dbHelper, FirebaseSyncHelper syncHelper,
-            SessionManager sessionManager, OnCategoryCreatedListener listener) {
-
+    private static void showCreateCategoryDialog(Context context, String type, String userId, DatabaseHelper dbHelper, FirebaseSyncHelper syncHelper, Runnable onCreated) {
         AlertDialog.Builder builder = new AlertDialog.Builder(context);
-        View view = LayoutInflater.from(context).inflate(R.layout.dialog_create_category, null);
+        View view = LayoutInflater.from(context).inflate(R.layout.dialog_add_edit_transaction, null);
         builder.setView(view);
         AlertDialog dialog = builder.create();
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         }
 
-        EditText etCategoryName = view.findViewById(R.id.etCategoryName);
-        Spinner spCategoryIcon = view.findViewById(R.id.spCategoryIcon);
-        LinearLayout llCategoryBudgetInput = view.findViewById(R.id.llCategoryBudgetInput);
-        EditText etCategoryBudgetAmount = view.findViewById(R.id.etCategoryBudgetAmount);
-        Button btnSaveCategory = view.findViewById(R.id.btnSaveCategory);
-        Button btnCancelCategory = view.findViewById(R.id.btnCancelCategory);
+        view.findViewById(R.id.llCategoryBudgetInfo).setVisibility(View.GONE);
+        view.findViewById(R.id.spCategory).setVisibility(View.GONE);
+        view.findViewById(R.id.tvDate).setVisibility(View.GONE);
 
-        boolean isDebit = "DEBIT".equalsIgnoreCase(type);
-        llCategoryBudgetInput.setVisibility(isDebit ? View.VISIBLE : View.GONE);
+        TextView tvTitle = view.findViewById(R.id.tvDialogTitle);
+        EditText etCatName = view.findViewById(R.id.etAmount);
+        EditText etIconKey = view.findViewById(R.id.etAccountName);
+        EditText etDesc = view.findViewById(R.id.etDescription);
 
-        String[] icons = new String[]{"ic_food", "ic_transport", "ic_shopping", "ic_education", "ic_entertainment", "ic_utilities", "ic_salary", "ic_freelance", "ic_gift", "ic_investment"};
-        ArrayAdapter<String> iconAdapter = new ArrayAdapter<>(context, android.R.layout.simple_spinner_item, icons);
-        iconAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spCategoryIcon.setAdapter(iconAdapter);
+        tvTitle.setText("Create New Category");
+        etCatName.setHint("Category Name (e.g. Subscriptions)");
+        etCatName.setInputType(InputType.TYPE_CLASS_TEXT);
 
-        btnCancelCategory.setOnClickListener(v -> dialog.dismiss());
+        etIconKey.setHint("Icon key (ic_food, ic_shopping, etc.)");
+        etIconKey.setInputType(InputType.TYPE_CLASS_TEXT);
 
-        btnSaveCategory.setOnClickListener(v -> {
-            String catName = etCategoryName.getText().toString().trim();
-            if (catName.isEmpty()) {
-                etCategoryName.setError("Category name is required");
-                etCategoryName.requestFocus();
+        etDesc.setHint("Short description");
+        etDesc.setInputType(InputType.TYPE_CLASS_TEXT);
+
+        view.findViewById(R.id.btnSaveTransaction).setOnClickListener(v -> {
+            String name = etCatName.getText().toString().trim();
+            String icon = etIconKey.getText().toString().trim();
+            String desc = etDesc.getText().toString().trim();
+
+            if (name.isEmpty()) {
+                etCatName.setError("Name required");
                 return;
             }
-
-            String selectedIcon = spCategoryIcon.getSelectedItem().toString();
-            String categoryId = UUID.randomUUID().toString();
-
-            Category newCategory = new Category(categoryId, sessionManager.getUserId(), catName, selectedIcon, type);
-            dbHelper.insertCategory(newCategory);
-            syncHelper.uploadCategory(newCategory);
-
-            if (isDebit) {
-                String budgetStr = etCategoryBudgetAmount.getText().toString().trim();
-                if (!budgetStr.isEmpty()) {
-                    try {
-                        double budgetAmount = Double.parseDouble(budgetStr);
-                        if (budgetAmount > 0) {
-                            int month = DateUtils.getCurrentMonth();
-                            int year = DateUtils.getCurrentYear();
-                            String budgetId = UUID.randomUUID().toString();
-                            Budget budget = new Budget(budgetId, sessionManager.getUserId(), categoryId, month, year, budgetAmount);
-                            dbHelper.insertBudget(budget);
-                            syncHelper.uploadBudget(budget);
-                        }
-                    } catch (Exception ignored) {}
-                }
+            if (icon.isEmpty()) {
+                icon = "ic_shopping";
+            }
+            if (desc.isEmpty()) {
+                desc = "Custom category";
             }
 
-            Toast.makeText(context, "Category Created!", Toast.LENGTH_SHORT).show();
+            Category newCat = new Category(UUID.randomUUID().toString(), userId, name, icon, type, desc);
+            dbHelper.insertCategory(newCat);
+            syncHelper.uploadCategory(newCat);
+
+            Toast.makeText(context, "Category created!", Toast.LENGTH_SHORT).show();
             dialog.dismiss();
-            if (listener != null) listener.onCreated(newCategory);
+            if (onCreated != null) onCreated.run();
         });
 
+        view.findViewById(R.id.btnCancelTransaction).setOnClickListener(v -> dialog.dismiss());
         dialog.show();
-    }
-
-    private static void showBudgetExceededDialog(
-            Context context, Category category, Budget budget, double currentSpent, double newAmount,
-            DatabaseHelper dbHelper, FirebaseSyncHelper syncHelper,
-            OnBudgetUpdatedListener onChangeBudget, Runnable onProceed) {
-
-        AlertDialog.Builder builder = new AlertDialog.Builder(context);
-        View view = LayoutInflater.from(context).inflate(R.layout.dialog_budget_exceeded, null);
-        builder.setView(view);
-        AlertDialog dialog = builder.create();
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
-        }
-
-        TextView tvMessage = view.findViewById(R.id.tvBudgetWarningMessage);
-        Button btnChangeBudget = view.findViewById(R.id.btnChangeBudget);
-        Button btnProceedAnyway = view.findViewById(R.id.btnProceedAnyway);
-        Button btnCancel = view.findViewById(R.id.btnCancelBudgetWarning);
-
-        double total = currentSpent + newAmount;
-        double excess = total - budget.getAmount();
-
-        String warningText = String.format(Locale.US,
-                "Category: %s\nMonthly Budget: %s\nCurrent Spent: %s\nNew Transaction: %s\nTotal Resulting: %s\nExceeds Budget By: %s",
-                category.getName(),
-                DateUtils.formatCurrency(budget.getAmount()),
-                DateUtils.formatCurrency(currentSpent),
-                DateUtils.formatCurrency(newAmount),
-                DateUtils.formatCurrency(total),
-                DateUtils.formatCurrency(excess));
-
-        tvMessage.setText(warningText);
-
-        btnChangeBudget.setOnClickListener(v -> {
-            dialog.dismiss();
-            showChangeBudgetDialog(context, category, budget, dbHelper, syncHelper, onChangeBudget);
-        });
-
-        btnProceedAnyway.setOnClickListener(v -> {
-            dialog.dismiss();
-            if (onProceed != null) onProceed.run();
-        });
-
-        btnCancel.setOnClickListener(v -> dialog.dismiss());
-
-        dialog.show();
-    }
-
-    private static void showChangeBudgetDialog(
-            Context context, Category category, Budget budget, DatabaseHelper dbHelper, FirebaseSyncHelper syncHelper,
-            OnBudgetUpdatedListener listener) {
-
-        AlertDialog.Builder builder = new AlertDialog.Builder(context);
-        View view = LayoutInflater.from(context).inflate(R.layout.dialog_change_budget, null);
-        builder.setView(view);
-        AlertDialog dialog = builder.create();
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
-        }
-
-        TextView tvTitle = view.findViewById(R.id.tvChangeBudgetTitle);
-        EditText etNewBudgetAmount = view.findViewById(R.id.etNewBudgetAmount);
-        Button btnSaveNewBudget = view.findViewById(R.id.btnSaveNewBudget);
-        Button btnCancelNewBudget = view.findViewById(R.id.btnCancelNewBudget);
-
-        String titleText = "Update Budget for " + category.getName();
-        tvTitle.setText(titleText);
-        etNewBudgetAmount.setText(String.format(Locale.US, "%.2f", budget.getAmount()));
-
-        btnCancelNewBudget.setOnClickListener(v -> dialog.dismiss());
-
-        btnSaveNewBudget.setOnClickListener(v -> {
-            String newBudgetStr = etNewBudgetAmount.getText().toString().trim();
-            if (newBudgetStr.isEmpty()) {
-                etNewBudgetAmount.setError("Enter new budget");
-                etNewBudgetAmount.requestFocus();
-                return;
-            }
-
-            try {
-                double newAmount = Double.parseDouble(newBudgetStr);
-                if (newAmount <= 0) {
-                    etNewBudgetAmount.setError("Budget must be greater than 0");
-                    etNewBudgetAmount.requestFocus();
-                    return;
-                }
-
-                budget.setAmount(newAmount);
-                dbHelper.insertBudget(budget);
-                syncHelper.uploadBudget(budget);
-
-                Toast.makeText(context, "Budget updated!", Toast.LENGTH_SHORT).show();
-                dialog.dismiss();
-                if (listener != null) listener.onUpdated(budget);
-
-            } catch (Exception e) {
-                etNewBudgetAmount.setError("Invalid budget amount");
-                etNewBudgetAmount.requestFocus();
-            }
-        });
-
-        dialog.show();
-    }
-
-    public interface OnCategoryCreatedListener {
-        void onCreated(Category category);
-    }
-
-    public interface OnBudgetUpdatedListener {
-        void onUpdated(Budget budget);
     }
 }
