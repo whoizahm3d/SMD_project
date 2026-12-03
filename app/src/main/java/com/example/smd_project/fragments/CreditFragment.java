@@ -35,6 +35,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 
 public class CreditFragment extends Fragment {
 
@@ -144,9 +145,23 @@ public class CreditFragment extends Fragment {
         int currentMonth = DateUtils.getCurrentMonth();
         int currentYear = DateUtils.getCurrentYear();
 
-        // 1. Header Total Income Calculation
+        // 1. Header Summary Card Calculation
         double totalIncomeThisMonth = dbHelper.getMonthlyTotalByType(sessionManager.getUserId(), currentMonth, currentYear, "CREDIT");
+        double totalExpenseThisMonth = dbHelper.getMonthlyTotalByType(sessionManager.getUserId(), currentMonth, currentYear, "DEBIT");
+        double remainingAmount = totalIncomeThisMonth - totalExpenseThisMonth;
+
         binding.tvTotalIncome.setText("+" + DateUtils.formatCurrency(totalIncomeThisMonth));
+        binding.tvCreditMonthlySpent.setText(DateUtils.formatCurrency(totalExpenseThisMonth));
+        binding.tvCreditRemainingAmount.setText(DateUtils.formatCurrency(remainingAmount));
+        binding.tvCreditRemainingAmount.setTextColor(ContextCompat.getColor(requireContext(), remainingAmount >= 0 ? R.color.green_income : R.color.red_expense));
+
+        int utilizedPercent = (totalIncomeThisMonth > 0) ? (int) ((totalExpenseThisMonth / totalIncomeThisMonth) * 100) : 0;
+        int displayPercent = Math.min(utilizedPercent, 100);
+        int remainingPercent = Math.max(0, 100 - utilizedPercent);
+
+        binding.pbCreditProgress.setProgress(displayPercent);
+        binding.tvCreditUtilized.setText(String.format(Locale.US, "%d%% utilized", utilizedPercent));
+        binding.tvCreditRemainingLabel.setText(String.format(Locale.US, "Remaining (%d%% left)", remainingPercent));
 
         // 2. Filter Parameters
         String searchText = binding.etSearchIncome.getText().toString().trim();

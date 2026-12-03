@@ -3,6 +3,9 @@ package com.example.smd_project.fragments;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.os.Bundle;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -158,24 +161,32 @@ public class HomeFragment extends Fragment {
         binding.tvHomeMonthIncome.setText(DateUtils.formatCurrencySpannable(monthIncome));
         binding.tvHomeMonthExpense.setText(DateUtils.formatCurrencySpannable(monthExpense));
 
-        // Growth line calculation
+        // Growth line calculation (Item 3)
         double netMonthChange = monthIncome - monthExpense;
         double startingBalance = totalBalance - netMonthChange;
 
         if (startingBalance > 0) {
             double percentChange = (netMonthChange / startingBalance) * 100;
-            String sign = percentChange >= 0 ? "+" : "";
-            binding.tvHomeBalanceTrend.setText(String.format(Locale.US, "%s%.1f%% this month (%sRs. %,.0f)",
-                    sign, percentChange, netMonthChange >= 0 ? "+" : "-", Math.abs(netMonthChange)));
-            binding.tvHomeBalanceTrend.setTextColor(ContextCompat.getColor(requireContext(), percentChange >= 0 ? R.color.green_income : R.color.red_expense));
+            String percentPart = String.format(Locale.US, "%s%.1f%% this month", (percentChange >= 0 ? "+" : ""), percentChange);
+            String amountPart = String.format(Locale.US, " (%sRs. %,.0f)", (netMonthChange >= 0 ? "+" : "-"), Math.abs(netMonthChange));
+            String fullTrendText = percentPart + amountPart;
+
+            SpannableString trendSpannable = new SpannableString(fullTrendText);
+            int color = ContextCompat.getColor(requireContext(), percentChange >= 0 ? R.color.green_income : R.color.red_expense);
+            trendSpannable.setSpan(new ForegroundColorSpan(color), 0, percentPart.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            trendSpannable.setSpan(new ForegroundColorSpan(ContextCompat.getColor(requireContext(), R.color.text_secondary)), percentPart.length(), fullTrendText.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+
+            binding.tvHomeBalanceTrend.setText(trendSpannable);
             binding.ivTrendIcon.setImageResource(percentChange >= 0 ? R.drawable.ic_income_arrow : R.drawable.ic_expense_arrow);
-            binding.ivTrendIcon.setColorFilter(ContextCompat.getColor(requireContext(), percentChange >= 0 ? R.color.green_income : R.color.red_expense));
+            binding.ivTrendIcon.setColorFilter(color);
         } else {
-            String sign = netMonthChange >= 0 ? "+" : "-";
-            binding.tvHomeBalanceTrend.setText(String.format(Locale.US, "%sRs. %,.0f this month", sign, Math.abs(netMonthChange)));
-            binding.tvHomeBalanceTrend.setTextColor(ContextCompat.getColor(requireContext(), netMonthChange >= 0 ? R.color.green_income : R.color.red_expense));
-            binding.ivTrendIcon.setImageResource(netMonthChange >= 0 ? R.drawable.ic_income_arrow : R.drawable.ic_expense_arrow);
-            binding.ivTrendIcon.setColorFilter(ContextCompat.getColor(requireContext(), netMonthChange >= 0 ? R.color.green_income : R.color.red_expense));
+            String fullTrendText = String.format(Locale.US, "+Rs. %,.0f this month", Math.abs(netMonthChange));
+            SpannableString trendSpannable = new SpannableString(fullTrendText);
+            int color = ContextCompat.getColor(requireContext(), R.color.green_income);
+            trendSpannable.setSpan(new ForegroundColorSpan(color), 0, fullTrendText.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            binding.tvHomeBalanceTrend.setText(trendSpannable);
+            binding.ivTrendIcon.setImageResource(R.drawable.ic_income_arrow);
+            binding.ivTrendIcon.setColorFilter(color);
         }
 
         // 3. Monthly Spending Overview
