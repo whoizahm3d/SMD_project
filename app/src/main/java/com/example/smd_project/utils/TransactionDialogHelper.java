@@ -210,11 +210,11 @@ public class TransactionDialogHelper {
 
                     if (projectedSpent > categoryBudget.getAmount()) {
                         showBudgetExceededDialog(context, selectedCategory, categoryBudget, currentSpent, amount, dbHelper, syncHelper, updatedBudget -> {
-                            saveTransactionInternal(isEdit, existingTransaction, sessionManager.getUserId(), type, amount, accountNameStr, selectedCategory.getId(), descStr, dateStr, dbHelper, syncHelper);
+                            saveTransactionInternal(context, isEdit, existingTransaction, sessionManager.getUserId(), type, amount, accountNameStr, selectedCategory.getId(), descStr, dateStr, dbHelper, syncHelper);
                             dialog.dismiss();
                             if (onComplete != null) onComplete.run();
                         }, () -> {
-                            saveTransactionInternal(isEdit, existingTransaction, sessionManager.getUserId(), type, amount, accountNameStr, selectedCategory.getId(), descStr, dateStr, dbHelper, syncHelper);
+                            saveTransactionInternal(context, isEdit, existingTransaction, sessionManager.getUserId(), type, amount, accountNameStr, selectedCategory.getId(), descStr, dateStr, dbHelper, syncHelper);
 
                             String notifId = UUID.randomUUID().toString();
                             Notification notification = new Notification(notifId, sessionManager.getUserId(), "Budget Exceeded!",
@@ -230,7 +230,7 @@ public class TransactionDialogHelper {
                 }
             }
 
-            saveTransactionInternal(isEdit, existingTransaction, sessionManager.getUserId(), type, amount, accountNameStr, selectedCategory.getId(), descStr, dateStr, dbHelper, syncHelper);
+            saveTransactionInternal(context, isEdit, existingTransaction, sessionManager.getUserId(), type, amount, accountNameStr, selectedCategory.getId(), descStr, dateStr, dbHelper, syncHelper);
             dialog.dismiss();
             if (onComplete != null) onComplete.run();
         });
@@ -294,7 +294,7 @@ public class TransactionDialogHelper {
     }
 
     private static void saveTransactionInternal(
-            boolean isEdit, Transaction existingTransaction, String userId, String type,
+            Context context, boolean isEdit, Transaction existingTransaction, String userId, String type,
             double amount, String accountName, String categoryId, String description,
             String date, DatabaseHelper dbHelper, FirebaseSyncHelper syncHelper) {
 
@@ -304,6 +304,8 @@ public class TransactionDialogHelper {
         Transaction transaction = new Transaction(id, userId, type, amount, accountName, categoryId, description, date, createdAt);
         dbHelper.insertTransaction(transaction);
         syncHelper.uploadTransaction(transaction);
+
+        NotificationManagerHelper.checkAndGenerateNotifications(context, userId);
     }
 
     public static void showCreateCategoryDialog(

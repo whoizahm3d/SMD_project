@@ -4,26 +4,271 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.example.smd_project.MainActivity;
+import com.example.smd_project.R;
+import com.example.smd_project.adapters.BudgetAdapter;
+import com.example.smd_project.database.DatabaseHelper;
+import com.example.smd_project.database.FirebaseSyncHelper;
 import com.example.smd_project.databinding.FragmentBudgetBinding;
+import com.example.smd_project.models.Budget;
+import com.example.smd_project.models.Category;
+import com.example.smd_project.utils.DateUtils;
+import com.example.smd_project.utils.SessionManager;
+
+import java.text.DateFormatSymbols;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
 
 public class BudgetFragment extends Fragment {
 
     private FragmentBudgetBinding binding;
+    private DatabaseHelper dbHelper;
+    private FirebaseSyncHelper syncHelper;
+    private SessionManager sessionManager;
+    private BudgetAdapter adapter;
+
+    private int selectedMonth;
+    private int selectedYear;
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         binding = FragmentBudgetBinding.inflate(inflater, container, false);
+
+        dbHelper = new DatabaseHelper(requireContext());
+        syncHelper = new FirebaseSyncHelper(requireContext());
+        sessionManager = new SessionManager(requireContext());
+
+        selectedMonth = DateUtils.getCurrentMonth();
+        selectedYear = DateUtils.getCurrentYear();
+
+        setupRecyclerView();
+
+        binding.btnPrevMonth.setOnClickListener(v -> {
+            selectedMonth--;
+            if (selectedMonth < 1) {
+                selectedMonth = 12;
+                selectedYear--;
+            }
+            loadBudgetsData();
+        });
+
+        binding.btnNextMonth.setOnClickListener(v -> {
+            selectedMonth++;
+            if (selectedMonth > 12) {
+                selectedMonth = 1;
+                selectedYear++;
+            }
+            loadBudgetsData();
+        });
+
+        binding.btnAddNewBudget.setOnClickListener(v -> showAddEditBudgetDialog(null));
+
+        loadBudgetsData();
+
         return binding.getRoot();
     }
 
+    private void setupRecyclerView() {
+        binding.rvBudgets.setLayoutManager(new LinearLayoutManager(requireContext()));
+        adapter = new BudgetAdapter(new ArrayList<>(), dbHelper, new BudgetAdapter.OnBudgetActionListener() {
+            @Override
+            public void onItemClick(Budget budget) {
+                showAddEditBudgetDialog(budget);
+            }
+
+            @Override
+            public void onItemLongClick(Budget budget) {
+                showDeleteBudgetConfirmDialog(budget);
+            }
+        });
+        binding.rvBudgets.setAdapter(adapter);
+    }
+
+    private void loadBudgetsData() {
+        if (binding == null || sessionManager.getUserId() == null) return;
+
+        String monthName = new DateFormatSymbols(Locale.US).getMonths()[selectedMonth - 1];
+        binding.tvMonthYearPicker.setText(String.format(Locale.US, "%s %d", monthName, selectedYear));
+
+        List<Budget> budgets = dbHelper.getBudgetsForMonth(sessionManager.getUserId(), selectedMonth, selectedYear);
+        double totalSpent = dbHelper.getMonthlyTotalByType(sessionManager.getUserId(), selectedMonth, selectedYear, "DEBIT");
+        double totalAllocated = dbHelper.getTotalBudgetForMonth(sessionManager.getUserId(), selectedMonth, selectedYear);
+        double remaining = totalAllocated - totalSpent;
+
+        binding.tvTotalAllocatedBudget.setText("Budget: " + DateUtils.formatCurrency(totalAllocated));
+        binding.tvTotalBudgetSpent.setText("Spent: " + DateUtils.formatCurrency(totalSpent));
+        binding.tvTotalBudgetRemaining.setText("Remaining: " + DateUtils.formatCurrency(remaining));
+        binding.tvTotalBudgetRemaining.setTextColor(ContextCompat.getColor(requireContext(), remaining >= 0 ? R.color.green_income : R.color.red_expense));
+
+        int overallPercent = (totalAllocated > 0) ? (int) ((totalSpent / totalAllocated) * 100) : 0;
+        int displayPercent = Math.min(overallPercent, 100);
+        binding.pbOverallBudgetProgress.setProgress(displayPercent);
+        binding.tvOverallBudgetPercent.setText(String.format(Locale.US, "%d%%", overallPercent));
+
+        adapter.setItems(budgets);
+        binding.tvEmptyBudgets.setVisibility(budgets.isEmpty() ? View.VISIBLE : View.GONE);
+        binding.rvBudgets.setVisibility(budgets.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    private void showAddEditBudgetDialog(Budget existingBudget) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(requireContext());
+        View view = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_add_edit_budget, null);
+        builder.setView(view);
+        AlertDialog dialog = builder.create();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+
+        TextView tvTitle = view.findViewById(R.id.tvBudgetDialogTitle);
+        Spinner spCategory = view.findViewById(R.id.spBudgetCategory);
+        EditText etAmount = view.findViewById(R.id.etBudgetAmount);
+        Spinner spMonth = view.findViewById(R.id.spBudgetMonth);
+        EditText etYear = view.findViewById(R.id.etBudgetYear);
+        Button btnSave = view.findViewById(R.id.btnSaveBudget);
+        Button btnCancel = view.findViewById(R.id.btnCancelBudget);
+
+        boolean isEdit = (existingBudget != null);
+        tvTitle.setText(isEdit ? "Edit Category Budget" : "Set Monthly Budget");
+
+        // Load DEBIT Categories
+        List<Category> debitCategories = dbHelper.getCategoriesByType(sessionManager.getUserId(), "DEBIT");
+        List<String> catNames = new ArrayList<>();
+        for (Category c : debitCategories) {
+            catNames.add(c.getName());
+        }
+        ArrayAdapter<String> catAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_item, catNames);
+        catAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spCategory.setAdapter(catAdapter);
+
+        // Load Months
+        String[] months = new String[]{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+        ArrayAdapter<String> monthAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_item, months);
+        monthAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spMonth.setAdapter(monthAdapter);
+
+        if (isEdit) {
+            etAmount.setText(String.format(Locale.US, "%.2f", existingBudget.getAmount()));
+            spMonth.setSelection(existingBudget.getMonth() - 1);
+            etYear.setText(String.valueOf(existingBudget.getYear()));
+
+            for (int i = 0; i < debitCategories.size(); i++) {
+                if (debitCategories.get(i).getId().equals(existingBudget.getCategoryId())) {
+                    spCategory.setSelection(i);
+                    break;
+                }
+            }
+        } else {
+            spMonth.setSelection(selectedMonth - 1);
+            etYear.setText(String.valueOf(selectedYear));
+        }
+
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
+
+        btnSave.setOnClickListener(v -> {
+            if (spCategory.getSelectedItemPosition() < 0 || spCategory.getSelectedItemPosition() >= debitCategories.size()) {
+                Toast.makeText(requireContext(), "Select a valid category", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            Category selectedCat = debitCategories.get(spCategory.getSelectedItemPosition());
+
+            String amountStr = etAmount.getText().toString().trim();
+            if (amountStr.isEmpty()) {
+                etAmount.setError("Amount is required");
+                etAmount.requestFocus();
+                return;
+            }
+
+            double amount;
+            try {
+                amount = Double.parseDouble(amountStr);
+                if (amount <= 0) {
+                    etAmount.setError("Amount must be greater than 0");
+                    etAmount.requestFocus();
+                    return;
+                }
+            } catch (Exception e) {
+                etAmount.setError("Invalid amount");
+                etAmount.requestFocus();
+                return;
+            }
+
+            int targetMonth = spMonth.getSelectedItemPosition() + 1;
+            int targetYear;
+            try {
+                targetYear = Integer.parseInt(etYear.getText().toString().trim());
+            } catch (Exception e) {
+                etYear.setError("Invalid year");
+                etYear.requestFocus();
+                return;
+            }
+
+            // DUPLICATE CHECK: A category can have only one budget per month
+            Budget duplicate = dbHelper.getBudget(sessionManager.getUserId(), selectedCat.getId(), targetMonth, targetYear);
+            if (!isEdit && duplicate != null) {
+                Toast.makeText(requireContext(), "Budget already exists for " + selectedCat.getName() + " in this month. Opening for editing.", Toast.LENGTH_LONG).show();
+                dialog.dismiss();
+                showAddEditBudgetDialog(duplicate);
+                return;
+            }
+
+            String budgetId = isEdit ? existingBudget.getId() : UUID.randomUUID().toString();
+            Budget saveBudget = new Budget(budgetId, sessionManager.getUserId(), selectedCat.getId(), targetMonth, targetYear, amount);
+
+            dbHelper.insertBudget(saveBudget);
+            syncHelper.uploadBudget(saveBudget);
+
+            Toast.makeText(requireContext(), "Budget Saved!", Toast.LENGTH_SHORT).show();
+            dialog.dismiss();
+
+            loadBudgetsData();
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).refreshTabs();
+            }
+        });
+
+        dialog.show();
+    }
+
+    private void showDeleteBudgetConfirmDialog(Budget budget) {
+        Category c = dbHelper.getCategoryById(budget.getCategoryId());
+        String catName = (c != null) ? c.getName() : "this category";
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Delete Budget")
+                .setMessage("Are you sure you want to delete the budget for " + catName + "?")
+                .setPositiveButton("Delete", (dialog, which) -> {
+                    dbHelper.deleteBudget(budget.getId());
+                    syncHelper.deleteBudget(sessionManager.getUserId(), budget.getId());
+                    Toast.makeText(requireContext(), "Budget deleted", Toast.LENGTH_SHORT).show();
+                    loadBudgetsData();
+                    if (getActivity() instanceof MainActivity) {
+                        ((MainActivity) getActivity()).refreshTabs();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
     public void refreshData() {
-        // To be implemented in Day 3
+        loadBudgetsData();
     }
 
     @Override

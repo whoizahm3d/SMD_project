@@ -528,6 +528,73 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return db.delete(TABLE_NOTIFICATIONS, COL_NOTIF_ID + " = ?", new String[]{id});
     }
 
+    public void markNotificationAsRead(String notifId) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(COL_NOTIF_IS_READ, 1);
+        db.update(TABLE_NOTIFICATIONS, values, COL_NOTIF_ID + " = ?", new String[]{notifId});
+    }
+
+    public void markAllNotificationsAsRead(String userId) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(COL_NOTIF_IS_READ, 1);
+        db.update(TABLE_NOTIFICATIONS, values, COL_NOTIF_USER_ID + " = ?", new String[]{userId});
+    }
+
+    public boolean notificationExistsRecently(String userId, String title, String type, long windowMs) {
+        SQLiteDatabase db = getReadableDatabase();
+        long cutoff = System.currentTimeMillis() - windowMs;
+        Cursor cursor = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_NOTIFICATIONS +
+                " WHERE " + COL_NOTIF_USER_ID + " = ? AND " + COL_NOTIF_TITLE + " = ? AND " + COL_NOTIF_TYPE + " = ? AND " + COL_NOTIF_CREATED_AT + " > ?",
+                new String[]{userId, title, type, String.valueOf(cutoff)});
+        try {
+            if (cursor.moveToFirst()) {
+                return cursor.getInt(0) > 0;
+            }
+        } finally {
+            cursor.close();
+        }
+        return false;
+    }
+
+    public boolean hasUnreadNotifications(String userId) {
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor cursor = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_NOTIFICATIONS +
+                " WHERE " + COL_NOTIF_USER_ID + " = ? AND " + COL_NOTIF_IS_READ + " = 0", new String[]{userId});
+        try {
+            if (cursor.moveToFirst()) {
+                return cursor.getInt(0) > 0;
+            }
+        } finally {
+            cursor.close();
+        }
+        return false;
+    }
+
+    public double getTotalIncomeAllTime(String userId) {
+        return getTotalByType(userId, "CREDIT");
+    }
+
+    public double getTotalExpenseAllTime(String userId) {
+        return getTotalByType(userId, "DEBIT");
+    }
+
+    public List<Transaction> getRecentTransactions(String userId, int limit) {
+        List<Transaction> list = new ArrayList<>();
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor cursor = db.query(TABLE_TRANSACTIONS, null, COL_TRANS_USER_ID + " = ?",
+                new String[]{userId}, null, null, COL_TRANS_DATE + " DESC, " + COL_TRANS_CREATED_AT + " DESC", String.valueOf(limit));
+        try {
+            while (cursor.moveToNext()) {
+                list.add(cursorToTransaction(cursor));
+            }
+        } finally {
+            cursor.close();
+        }
+        return list;
+    }
+
     private Notification cursorToNotification(Cursor cursor) {
         String id = cursor.getString(cursor.getColumnIndexOrThrow(COL_NOTIF_ID));
         String userId = cursor.getString(cursor.getColumnIndexOrThrow(COL_NOTIF_USER_ID));
