@@ -61,7 +61,7 @@ public class BudgetAdapter extends RecyclerView.Adapter<BudgetAdapter.BudgetView
         double allocated = budget.getAmount();
         double remaining = allocated - spent;
 
-        String breakdown = String.format(Locale.US, "Spent: %s / Budget: %s",
+        String breakdown = String.format(Locale.US, "Spent: %s / %s",
                 DateUtils.formatCurrency(spent), DateUtils.formatCurrency(allocated));
         holder.tvSpentAllocated.setText(breakdown);
 
@@ -72,20 +72,34 @@ public class BudgetAdapter extends RecyclerView.Adapter<BudgetAdapter.BudgetView
 
         if (percent > 100) {
             double excess = spent - allocated;
-            holder.tvStatusBadge.setText(String.format(Locale.US, "Over Limit (+%s)", DateUtils.formatCurrency(excess)));
-            holder.tvStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.red_expense));
-            holder.tvRemaining.setText(String.format(Locale.US, "Over: %s", DateUtils.formatCurrency(excess)));
+            holder.tvAmountMain.setText(String.format(Locale.US, "+%s", DateUtils.formatCurrency(excess)));
+            holder.tvAmountMain.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.red_expense));
+
+            holder.tvRemaining.setText("over limit");
             holder.tvRemaining.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.red_expense));
+
+            holder.tvStatusBadge.setVisibility(View.GONE);
+            holder.pbProgress.setProgressDrawable(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_button_secondary));
+
         } else if (percent >= 80) {
-            holder.tvStatusBadge.setText("Near Limit");
-            holder.tvStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.accent_gold));
-            holder.tvRemaining.setText(String.format(Locale.US, "Rem: %s", DateUtils.formatCurrency(remaining)));
+            holder.tvAmountMain.setText(DateUtils.formatCurrency(remaining));
+            holder.tvAmountMain.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_white));
+
+            holder.tvRemaining.setText("remaining");
             holder.tvRemaining.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.accent_gold));
+
+            holder.tvStatusBadge.setVisibility(View.VISIBLE);
+            holder.tvStatusBadge.setText("Near limit");
+            holder.tvStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.accent_gold));
+
         } else {
-            holder.tvStatusBadge.setText("On Track");
-            holder.tvStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.green_income));
-            holder.tvRemaining.setText(String.format(Locale.US, "Rem: %s", DateUtils.formatCurrency(remaining)));
+            holder.tvAmountMain.setText(DateUtils.formatCurrency(remaining));
+            holder.tvAmountMain.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_white));
+
+            holder.tvRemaining.setText("remaining");
             holder.tvRemaining.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.green_income));
+
+            holder.tvStatusBadge.setVisibility(View.GONE);
         }
 
         holder.itemView.setOnClickListener(v -> {
@@ -105,7 +119,7 @@ public class BudgetAdapter extends RecyclerView.Adapter<BudgetAdapter.BudgetView
 
     static class BudgetViewHolder extends RecyclerView.ViewHolder {
         ImageView ivCategoryIcon;
-        TextView tvCategoryName, tvStatusBadge, tvSpentAllocated, tvRemaining, tvPercent;
+        TextView tvCategoryName, tvStatusBadge, tvSpentAllocated, tvAmountMain, tvRemaining, tvPercent;
         ProgressBar pbProgress;
 
         BudgetViewHolder(@NonNull View itemView) {
@@ -114,6 +128,7 @@ public class BudgetAdapter extends RecyclerView.Adapter<BudgetAdapter.BudgetView
             tvCategoryName = itemView.findViewById(R.id.tvBudgetCategoryName);
             tvStatusBadge = itemView.findViewById(R.id.tvBudgetStatusBadge);
             tvSpentAllocated = itemView.findViewById(R.id.tvBudgetSpentAllocated);
+            tvAmountMain = itemView.findViewById(R.id.tvBudgetAmountMain);
             tvRemaining = itemView.findViewById(R.id.tvBudgetRemaining);
             tvPercent = itemView.findViewById(R.id.tvBudgetPercent);
             pbProgress = itemView.findViewById(R.id.pbBudgetRowProgress);

@@ -8,7 +8,7 @@
     android:orientation="vertical"
     android:padding="14dp">
 
-    <!-- Top Header Row -->
+    <!-- Top Row: Icon, Category Name, Badge & Amount/Remaining -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -16,79 +16,103 @@
         android:orientation="horizontal">
 
         <LinearLayout
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:background="@drawable/bg_edittext"
             android:gravity="center"
             android:orientation="vertical">
 
             <ImageView
                 android:id="@+id/ivBudgetCategoryIcon"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
                 android:contentDescription="Category Icon"
                 android:src="@drawable/ic_debit"
-                app:tint="@color/green_income" />
+                app:tint="@color/text_white" />
 
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/tvBudgetCategoryName"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="10dp"
             android:layout_weight="1"
-            android:text="Food &amp; Dining"
-            android:textColor="@color/text_white"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+            android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/tvBudgetStatusBadge"
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvBudgetCategoryName"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Food"
+                    android:textColor="@color/text_white"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvBudgetStatusBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_edittext"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="2dp"
+                    android:text="Near limit"
+                    android:textColor="@color/accent_gold"
+                    android:textSize="10sp"
+                    android:visibility="gone" />
+
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvBudgetSpentAllocated"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Spent: Rs. 15,000 / Rs. 20,000"
+                android:textColor="@color/text_gray"
+                android:textSize="12sp" />
+
+        </LinearLayout>
+
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_edittext"
-            android:paddingHorizontal="8dp"
-            android:paddingVertical="3dp"
-            android:text="On Track"
-            android:textColor="@color/green_income"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+            android:gravity="end"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvBudgetAmountMain"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Rs. 5,000"
+                android:textColor="@color/text_white"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvBudgetRemaining"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="remaining"
+                android:textColor="@color/green_income"
+                android:textSize="11sp" />
+
+        </LinearLayout>
 
     </LinearLayout>
 
-    <!-- Spending Breakdown Row -->
+    <!-- Progress Bar & Percent Row -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:orientation="horizontal">
-
-        <TextView
-            android:id="@+id/tvBudgetSpentAllocated"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Spent: $350.00 / Budget: $500.00"
-            android:textColor="@color/text_gray"
-            android:textSize="12sp" />
-
-        <TextView
-            android:id="@+id/tvBudgetRemaining"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Rem: $150.00"
-            android:textColor="@color/green_income"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-
-    </LinearLayout>
-
-    <!-- Progress Bar & Percent -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="10dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -96,7 +120,7 @@
             android:id="@+id/pbBudgetRowProgress"
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="0dp"
-            android:layout_height="8dp"
+            android:layout_height="6dp"
             android:layout_weight="1"
             android:progressDrawable="@drawable/bg_button_primary" />
 
@@ -104,11 +128,10 @@
             android:id="@+id/tvBudgetPercent"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:text="70%"
-            android:textColor="@color/text_white"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+            android:layout_marginStart="10dp"
+            android:text="75%"
+            android:textColor="@color/text_gray"
+            android:textSize="12sp" />
 
     </LinearLayout>
 
