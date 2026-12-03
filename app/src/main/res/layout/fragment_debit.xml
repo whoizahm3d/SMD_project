@@ -7,34 +7,72 @@
     android:orientation="vertical"
     android:padding="16dp">
 
+    <!-- Header Title -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Expenses"
+        android:textColor="@color/text_white"
+        android:textSize="28sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:text="Know where your money goes."
+        android:textColor="@color/text_gray"
+        android:textSize="13sp" />
+
     <!-- Header Summary Card -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
         android:background="@drawable/bg_card_dark"
         android:orientation="vertical"
         android:padding="16dp">
 
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="TOTAL SPENT THIS MONTH"
+            android:textColor="@color/text_gray"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvTotalExpense"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Rs. 34,200"
+            android:textColor="@color/red_expense"
+            android:textSize="32sp"
+            android:textStyle="bold" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
             android:orientation="horizontal">
 
             <TextView
+                android:id="@+id/tvTotalBudget"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Expenses This Month"
+                android:text="Monthly Budget Rs. 60,000"
                 android:textColor="@color/text_gray"
-                android:textSize="13sp" />
+                android:textSize="12sp" />
 
             <TextView
-                android:id="@+id/tvTotalExpense"
+                android:id="@+id/tvRemainingBudget"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="$0.00"
-                android:textColor="@color/red_expense"
-                android:textSize="20sp"
+                android:text="Remaining (43% left) Rs. 25,800"
+                android:textColor="@color/green_income"
+                android:textSize="12sp"
                 android:textStyle="bold" />
 
         </LinearLayout>
@@ -50,32 +88,43 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="8dp"
             android:orientation="horizontal">
 
             <TextView
-                android:id="@+id/tvTotalBudget"
+                android:id="@+id/tvUtilizedPercent"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Budget: $0.00"
+                android:text="57% utilized"
                 android:textColor="@color/text_gray"
-                android:textSize="12sp" />
+                android:textSize="11sp" />
 
             <TextView
-                android:id="@+id/tvRemainingBudget"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Remaining: $0.00"
-                android:textColor="@color/green_income"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:text="Target: &lt; 85%"
+                android:textColor="@color/text_gray"
+                android:textSize="11sp" />
 
         </LinearLayout>
 
     </LinearLayout>
 
-    <!-- Search & Add Action Row -->
+    <!-- Big Add Expense Button -->
+    <Button
+        android:id="@+id/btnAddExpense"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_button_secondary"
+        android:text="+ Add expense"
+        android:textAllCaps="false"
+        android:textColor="@color/text_white"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+
+    <!-- Search & Filter Bar -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -91,33 +140,31 @@
             android:background="@drawable/bg_edittext"
             android:drawableStart="@drawable/ic_search"
             android:drawablePadding="8dp"
-            android:hint="Search expenses..."
+            android:hint="Search income..."
             android:inputType="text"
             android:paddingHorizontal="12dp"
             android:textColor="@color/text_white"
             android:textColorHint="@color/text_muted"
             android:textSize="13sp" />
 
-        <Button
-            android:id="@+id/btnAddExpense"
-            android:layout_width="wrap_content"
+        <ImageButton
+            android:id="@+id/btnSortHighToLow"
+            android:layout_width="44dp"
             android:layout_height="44dp"
             android:layout_marginStart="8dp"
-            android:background="@drawable/bg_button_primary"
-            android:paddingHorizontal="12dp"
-            android:text="+ Add"
-            android:textAllCaps="false"
-            android:textColor="@color/bg_dark"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:background="@drawable/bg_edittext"
+            android:contentDescription="Filter"
+            android:padding="8dp"
+            android:src="@drawable/ic_filter"
+            app:tint="@color/text_gray" />
 
     </LinearLayout>
 
-    <!-- Filter Row -->
+    <!-- Filter Chips Row -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="10dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -138,17 +185,6 @@
             android:layout_weight="1"
             android:background="@drawable/bg_edittext"
             android:paddingHorizontal="6dp" />
-
-        <ImageButton
-            android:id="@+id/btnSortHighToLow"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:layout_marginStart="4dp"
-            android:background="@drawable/bg_edittext"
-            android:contentDescription="Sort"
-            android:padding="6dp"
-            android:src="@drawable/ic_filter"
-            app:tint="@color/text_gray" />
 
     </LinearLayout>
 

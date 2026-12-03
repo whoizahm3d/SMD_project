@@ -1,6 +1,6 @@
 package com.example.smd_project.utils;
 
-import java.text.NumberFormat;
+import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
@@ -21,6 +21,17 @@ public class DateUtils {
     public static int getCurrentYear() {
         Calendar cal = Calendar.getInstance();
         return cal.get(Calendar.YEAR);
+    }
+
+    public static String getTimeOfDayGreeting() {
+        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        if (hour >= 5 && hour < 12) {
+            return "GOOD MORNING";
+        } else if (hour >= 12 && hour < 17) {
+            return "GOOD AFTERNOON";
+        } else {
+            return "GOOD EVENING";
+        }
     }
 
     public static String formatDateDisplay(String dateStr) {
@@ -73,7 +84,7 @@ public class DateUtils {
     }
 
     public static String formatCurrency(double amount) {
-        NumberFormat formatter = NumberFormat.getCurrencyInstance(Locale.US);
-        return formatter.format(amount);
+        DecimalFormat formatter = new DecimalFormat("#,##0");
+        return "Rs. " + formatter.format(Math.abs(amount));
     }
 }

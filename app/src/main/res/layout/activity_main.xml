@@ -6,55 +6,6 @@
     android:background="@color/bg_dark"
     android:orientation="vertical">
 
-    <!-- Top Action Bar -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:background="@color/card_bg"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp">
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="PennyTrack"
-                android:textColor="@color/green_income"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvUserWelcome"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Welcome"
-                android:textColor="@color/text_gray"
-                android:textSize="12sp" />
-
-        </LinearLayout>
-
-        <ImageButton
-            android:id="@+id/btnLogout"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Logout"
-            android:src="@drawable/ic_logout"
-            app:tint="@color/red_expense" />
-
-    </LinearLayout>
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/stroke_color" />
-
     <!-- Main ViewPager -->
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/viewPager"
@@ -71,13 +22,14 @@
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabLayout"
         android:layout_width="match_parent"
-        android:layout_height="60dp"
-        android:background="@drawable/bg_tab_layout"
-        app:tabBackground="@drawable/bg_tab_layout"
+        android:layout_height="62dp"
+        android:background="@color/bg_dark"
+        app:tabBackground="@color/bg_dark"
         app:tabIndicatorColor="@color/green_income"
-        app:tabIndicatorHeight="3dp"
+        app:tabIndicatorHeight="2dp"
         app:tabMode="fixed"
-        app:tabSelectedTextColor="@color/nav_active"
-        app:tabTextColor="@color/nav_inactive" />
+        app:tabRippleColor="@null"
+        app:tabSelectedTextColor="@color/text_white"
+        app:tabTextColor="@color/text_muted" />
 
 </LinearLayout>

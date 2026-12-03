@@ -32,6 +32,7 @@ import com.example.smd_project.utils.TransactionDialogHelper;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class HomeFragment extends Fragment {
 
@@ -56,27 +57,8 @@ public class HomeFragment extends Fragment {
                 startActivity(new Intent(requireContext(), NotificationActivity.class))
         );
 
-        binding.btnHomeQuickAddCredit.setOnClickListener(v -> {
-            TransactionDialogHelper.showAddEditTransactionDialog(requireContext(), "CREDIT", null, dbHelper, syncHelper, sessionManager, () -> {
-                loadHomeData();
-                if (getActivity() instanceof MainActivity) {
-                    ((MainActivity) getActivity()).refreshTabs();
-                }
-            });
-        });
-
-        binding.btnHomeQuickAddDebit.setOnClickListener(v -> {
-            TransactionDialogHelper.showAddEditTransactionDialog(requireContext(), "DEBIT", null, dbHelper, syncHelper, sessionManager, () -> {
-                loadHomeData();
-                if (getActivity() instanceof MainActivity) {
-                    ((MainActivity) getActivity()).refreshTabs();
-                }
-            });
-        });
-
         binding.tvHomeSeeAllTransactions.setOnClickListener(v -> {
             if (getActivity() instanceof MainActivity) {
-                // Switch to Expenses tab (index 1)
                 ((MainActivity) getActivity()).refreshTabs();
             }
         });
@@ -107,21 +89,24 @@ public class HomeFragment extends Fragment {
 
         String userId = sessionManager.getUserId();
         String userName = sessionManager.getUserName();
+
+        binding.tvHomeGreetingTime.setText(DateUtils.getTimeOfDayGreeting());
         if (userName != null && !userName.isEmpty()) {
-            binding.tvHomeGreeting.setText("Hi, " + userName);
+            binding.tvHomeGreetingName.setText(userName);
+        } else {
+            binding.tvHomeGreetingName.setText("User");
         }
 
         // Unread Notification Indicator
         boolean hasUnread = dbHelper.hasUnreadNotifications(userId);
         binding.viewHomeUnreadDot.setVisibility(hasUnread ? View.VISIBLE : View.GONE);
 
-        // 1. Total Available Balance
+        // 1. Total Balance
         double totalIncomeAllTime = dbHelper.getTotalIncomeAllTime(userId);
         double totalExpenseAllTime = dbHelper.getTotalExpenseAllTime(userId);
         double totalBalance = totalIncomeAllTime - totalExpenseAllTime;
 
         binding.tvHomeTotalBalance.setText(DateUtils.formatCurrency(totalBalance));
-        binding.tvHomeTotalBalance.setTextColor(ContextCompat.getColor(requireContext(), totalBalance >= 0 ? R.color.green_income : R.color.red_expense));
 
         // 2. This Month Income & Expenses
         int currentMonth = DateUtils.getCurrentMonth();
@@ -130,18 +115,22 @@ public class HomeFragment extends Fragment {
         double monthIncome = dbHelper.getMonthlyTotalByType(userId, currentMonth, currentYear, "CREDIT");
         double monthExpense = dbHelper.getMonthlyTotalByType(userId, currentMonth, currentYear, "DEBIT");
 
-        binding.tvHomeMonthIncome.setText("+" + DateUtils.formatCurrency(monthIncome));
-        binding.tvHomeMonthExpense.setText("-" + DateUtils.formatCurrency(monthExpense));
+        binding.tvHomeMonthIncome.setText(DateUtils.formatCurrency(monthIncome));
+        binding.tvHomeMonthExpense.setText(DateUtils.formatCurrency(monthExpense));
 
-        // 3. Monthly Spending vs Budget Overview
+        // 3. Monthly Spending Overview
         double monthBudget = dbHelper.getTotalBudgetForMonth(userId, currentMonth, currentYear);
-        binding.tvHomeMonthSpent.setText("Spent: " + DateUtils.formatCurrency(monthExpense));
-        binding.tvHomeMonthBudget.setText("Budget: " + DateUtils.formatCurrency(monthBudget));
+        double monthRemaining = monthBudget - monthExpense;
+
+        binding.tvHomeMonthSpent.setText(DateUtils.formatCurrency(monthExpense));
+        binding.tvHomeMonthBudget.setText(DateUtils.formatCurrency(monthBudget));
+        binding.tvHomeMonthRemaining.setText(DateUtils.formatCurrency(monthRemaining));
+        binding.tvHomeMonthRemaining.setTextColor(ContextCompat.getColor(requireContext(), monthRemaining >= 0 ? R.color.green_income : R.color.red_expense));
 
         int budgetPercent = (monthBudget > 0) ? (int) ((monthExpense / monthBudget) * 100) : 0;
         int displayPercent = Math.min(budgetPercent, 100);
         binding.pbHomeBudgetProgress.setProgress(displayPercent);
-        binding.tvHomeBudgetPercent.setText(budgetPercent + "%");
+        binding.tvHomeBudgetPercent.setText(String.format(Locale.US, "%d%%", budgetPercent));
 
         // 4. Recent Transactions (Last 5)
         List<Transaction> recentTxList = dbHelper.getRecentTransactions(userId, 5);
@@ -173,16 +162,16 @@ public class HomeFragment extends Fragment {
         Button btnDelete = view.findViewById(R.id.btnDetailDelete);
 
         boolean isDebit = "DEBIT".equalsIgnoreCase(transaction.getType());
-        tvAmount.setText((isDebit ? "-" : "+") + DateUtils.formatCurrency(transaction.getAmount()));
+        tvAmount.setText(String.format(Locale.US, "%s%s", isDebit ? "-" : "+", DateUtils.formatCurrency(transaction.getAmount())));
         tvAmount.setTextColor(ContextCompat.getColor(requireContext(), isDebit ? R.color.red_expense : R.color.green_income));
 
         Category cat = dbHelper.getCategoryById(transaction.getCategoryId());
         String catName = (cat != null) ? cat.getName() : "General";
-        tvCategory.setText("Category: " + catName);
+        tvCategory.setText(String.format(Locale.US, "Category: %s", catName));
 
-        tvAccount.setText("Account: " + transaction.getAccountName());
-        tvDate.setText("Date: " + transaction.getDate());
-        tvDescription.setText("Description: " + (transaction.getDescription() != null ? transaction.getDescription() : "N/A"));
+        tvAccount.setText(String.format(Locale.US, "Account: %s", transaction.getAccountName()));
+        tvDate.setText(String.format(Locale.US, "Date: %s", transaction.getDate()));
+        tvDescription.setText(String.format(Locale.US, "Description: %s", (transaction.getDescription() != null ? transaction.getDescription() : "N/A")));
 
         btnDelete.setOnClickListener(v -> {
             dialog.dismiss();

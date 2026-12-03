@@ -15,8 +15,8 @@ public class MainPagerAdapter extends FragmentStateAdapter {
 
     private final Fragment[] fragments = new Fragment[]{
             new HomeFragment(),
-            new DebitFragment(),
             new CreditFragment(),
+            new DebitFragment(),
             new BudgetFragment(),
             new ReportsFragment()
     };

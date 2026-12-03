@@ -24,11 +24,11 @@ public class MainActivity extends AppCompatActivity {
     private MainPagerAdapter pagerAdapter;
     private SessionManager sessionManager;
 
-    private final String[] tabTitles = new String[]{"Home", "Debit", "Credit", "Budget", "Reports"};
+    private final String[] tabTitles = new String[]{"Home", "Income", "Expenses", "Budgets", "Reports"};
     private final int[] tabIcons = new int[]{
             R.drawable.ic_home,
-            R.drawable.ic_debit,
             R.drawable.ic_credit,
+            R.drawable.ic_debit,
             R.drawable.ic_budget,
             R.drawable.ic_reports
     };
@@ -41,13 +41,7 @@ public class MainActivity extends AppCompatActivity {
 
         sessionManager = new SessionManager(this);
 
-        if (sessionManager.getUserName() != null && !sessionManager.getUserName().isEmpty()) {
-            binding.tvUserWelcome.setText("Hi, " + sessionManager.getUserName());
-        }
-
         setupViewPagerAndTabs();
-
-        binding.btnLogout.setOnClickListener(v -> showLogoutDialog());
     }
 
     private void setupViewPagerAndTabs() {
@@ -61,7 +55,7 @@ public class MainActivity extends AppCompatActivity {
         }).attach();
     }
 
-    private void showLogoutDialog() {
+    public void showLogoutDialog() {
         new AlertDialog.Builder(this)
                 .setTitle("Logout")
                 .setMessage("Are you sure you want to log out?")
@@ -86,12 +80,12 @@ public class MainActivity extends AppCompatActivity {
                     if (homeFragment != null && homeFragment.isAdded()) homeFragment.refreshData();
                     break;
                 case 1:
-                    DebitFragment debitFragment = (DebitFragment) pagerAdapter.getFragment(1);
-                    if (debitFragment != null && debitFragment.isAdded()) debitFragment.refreshData();
+                    CreditFragment creditFragment = (CreditFragment) pagerAdapter.getFragment(1);
+                    if (creditFragment != null && creditFragment.isAdded()) creditFragment.refreshData();
                     break;
                 case 2:
-                    CreditFragment creditFragment = (CreditFragment) pagerAdapter.getFragment(2);
-                    if (creditFragment != null && creditFragment.isAdded()) creditFragment.refreshData();
+                    DebitFragment debitFragment = (DebitFragment) pagerAdapter.getFragment(2);
+                    if (debitFragment != null && debitFragment.isAdded()) debitFragment.refreshData();
                     break;
                 case 3:
                     BudgetFragment budgetFragment = (BudgetFragment) pagerAdapter.getFragment(3);

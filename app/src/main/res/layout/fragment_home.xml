@@ -26,21 +26,23 @@
                 android:orientation="vertical">
 
                 <TextView
-                    android:id="@+id/tvHomeGreeting"
+                    android:id="@+id/tvHomeGreetingTime"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Hi, User"
-                    android:textColor="@color/text_white"
-                    android:textSize="22sp"
+                    android:text="GOOD EVENING"
+                    android:textColor="@color/text_gray"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tvHomeGreetingName"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Welcome back to PennyTrack"
-                    android:textColor="@color/text_gray"
-                    android:textSize="12sp" />
+                    android:text="Saad"
+                    android:textColor="@color/text_white"
+                    android:textSize="26sp"
+                    android:textStyle="bold" />
 
             </LinearLayout>
 
@@ -53,7 +55,7 @@
                     android:id="@+id/ibHomeNotificationBell"
                     android:layout_width="44dp"
                     android:layout_height="44dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:background="@drawable/bg_edittext"
                     android:contentDescription="Notifications"
                     android:src="@drawable/ic_bell"
                     app:tint="@color/text_white" />
@@ -63,8 +65,8 @@
                     android:layout_width="10dp"
                     android:layout_height="10dp"
                     android:layout_gravity="top|end"
-                    android:layout_marginTop="6dp"
-                    android:layout_marginEnd="6dp"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginEnd="4dp"
                     android:background="@drawable/bg_dot_unread"
                     android:visibility="gone" />
 
@@ -84,23 +86,33 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Total Available Balance"
+                android:text="TOTAL BALANCE"
                 android:textColor="@color/text_gray"
-                android:textSize="13sp" />
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvHomeTotalBalance"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="$0.00"
-                android:textColor="@color/green_income"
+                android:layout_marginTop="4dp"
+                android:text="Rs. 145,800"
+                android:textColor="@color/text_white"
                 android:textSize="32sp"
                 android:textStyle="bold" />
 
+            <TextView
+                android:id="@+id/tvHomeBalanceTrend"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="↗ +8.4% this month (+Rs. 11,350)"
+                android:textColor="@color/green_income"
+                android:textSize="12sp" />
+
         </LinearLayout>
 
-        <!-- Monthly Income & Expense Cards Row -->
+        <!-- Income & Expense Side-by-Side Cards -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -108,7 +120,7 @@
             android:baselineAligned="false"
             android:orientation="horizontal">
 
-            <!-- Month Income -->
+            <!-- Income Card -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -116,28 +128,44 @@
                 android:layout_weight="1"
                 android:background="@drawable/bg_card_dark"
                 android:orientation="vertical"
-                android:padding="14dp">
+                android:padding="16dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Income This Month"
-                    android:textColor="@color/text_gray"
-                    android:textSize="11sp" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="• Income"
+                        android:textColor="@color/green_income"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="↗"
+                        android:textColor="@color/green_income"
+                        android:textSize="14sp" />
+
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/tvHomeMonthIncome"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="+$0.00"
-                    android:textColor="@color/green_income"
-                    android:textSize="16sp"
+                    android:layout_marginTop="8dp"
+                    android:text="Rs. 180,000"
+                    android:textColor="@color/text_white"
+                    android:textSize="18sp"
                     android:textStyle="bold" />
 
             </LinearLayout>
 
-            <!-- Month Expenses -->
+            <!-- Expenses Card -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -145,30 +173,46 @@
                 android:layout_weight="1"
                 android:background="@drawable/bg_card_dark"
                 android:orientation="vertical"
-                android:padding="14dp">
+                android:padding="16dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Expenses This Month"
-                    android:textColor="@color/text_gray"
-                    android:textSize="11sp" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="• Expenses"
+                        android:textColor="@color/red_expense"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="↘"
+                        android:textColor="@color/red_expense"
+                        android:textSize="14sp" />
+
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/tvHomeMonthExpense"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="-$0.00"
-                    android:textColor="@color/red_expense"
-                    android:textSize="16sp"
+                    android:layout_marginTop="8dp"
+                    android:text="Rs. 34,200"
+                    android:textColor="@color/text_white"
+                    android:textSize="18sp"
                     android:textStyle="bold" />
 
             </LinearLayout>
 
         </LinearLayout>
 
-        <!-- Monthly Spending / Budget Overview Card -->
+        <!-- Monthly Spending Overview Card -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -186,17 +230,18 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Monthly Budget Progress"
-                    android:textColor="@color/text_gray"
-                    android:textSize="13sp" />
+                    android:text="Monthly spending"
+                    android:textColor="@color/text_white"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvHomeBudgetPercent"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="0%"
-                    android:textColor="@color/green_income"
-                    android:textSize="13sp"
+                    android:text="57%"
+                    android:textColor="@color/text_gray"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
 
             </LinearLayout>
@@ -212,62 +257,87 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="10dp"
                 android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/tvHomeMonthSpent"
+                <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Spent: $0.00"
-                    android:textColor="@color/text_gray"
-                    android:textSize="11sp" />
+                    android:orientation="vertical">
 
-                <TextView
-                    android:id="@+id/tvHomeMonthBudget"
-                    android:layout_width="wrap_content"
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Spent"
+                        android:textColor="@color/text_gray"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/tvHomeMonthSpent"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Rs. 34,200"
+                        android:textColor="@color/text_white"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="Budget: $0.00"
-                    android:textColor="@color/text_gray"
-                    android:textSize="11sp" />
+                    android:layout_weight="1"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Budget"
+                        android:textColor="@color/text_gray"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/tvHomeMonthBudget"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Rs. 60,000"
+                        android:textColor="@color/text_white"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="end"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Remaining"
+                        android:textColor="@color/text_gray"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/tvHomeMonthRemaining"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Rs. 25,800"
+                        android:textColor="@color/green_income"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                </LinearLayout>
 
             </LinearLayout>
-
-        </LinearLayout>
-
-        <!-- Quick Actions Row -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/btnHomeQuickAddCredit"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_button_primary"
-                android:text="+ Add Income"
-                android:textAllCaps="false"
-                android:textColor="@color/bg_dark"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/btnHomeQuickAddDebit"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_button_secondary"
-                android:text="- Add Expense"
-                android:textAllCaps="false"
-                android:textColor="@color/red_expense"
-                android:textSize="13sp"
-                android:textStyle="bold" />
 
         </LinearLayout>
 
@@ -283,7 +353,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Recent Transactions"
+                android:text="Recent transactions"
                 android:textColor="@color/text_white"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -293,10 +363,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:padding="6dp"
-                android:text="See All"
-                android:textColor="@color/green_income"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                android:text="See all"
+                android:textColor="@color/text_gray"
+                android:textSize="13sp" />
 
         </LinearLayout>
 
