@@ -5,6 +5,8 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -16,10 +18,11 @@ import com.example.smd_project.database.DatabaseHelper;
 import com.example.smd_project.databinding.FragmentReportsBinding;
 import com.example.smd_project.models.Budget;
 import com.example.smd_project.models.Category;
-import com.example.smd_project.models.Transaction;
 import com.example.smd_project.utils.DateUtils;
 import com.example.smd_project.utils.SessionManager;
-import com.github.mikephil.charting.components.Legend;
+import com.github.mikephil.charting.charts.BarChart;
+import com.github.mikephil.charting.charts.LineChart;
+import com.github.mikephil.charting.charts.PieChart;
 import com.github.mikephil.charting.components.XAxis;
 import com.github.mikephil.charting.data.BarData;
 import com.github.mikephil.charting.data.BarDataSet;
@@ -31,7 +34,7 @@ import com.github.mikephil.charting.data.PieData;
 import com.github.mikephil.charting.data.PieDataSet;
 import com.github.mikephil.charting.data.PieEntry;
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter;
-import com.github.mikephil.charting.formatter.PercentFormatter;
+import com.github.mikephil.charting.formatter.ValueFormatter;
 
 import java.text.DateFormatSymbols;
 import java.util.ArrayList;
@@ -67,7 +70,7 @@ public class ReportsFragment extends Fragment {
                 selectedMonth = 12;
                 selectedYear--;
             }
-            loadReportData();
+            loadReportsData();
         });
 
         binding.btnReportNextMonth.setOnClickListener(v -> {
@@ -76,253 +79,322 @@ public class ReportsFragment extends Fragment {
                 selectedMonth = 1;
                 selectedYear++;
             }
-            loadReportData();
+            loadReportsData();
         });
 
-        loadReportData();
+        loadReportsData();
 
         return binding.getRoot();
     }
 
-    private void loadReportData() {
+    private void loadReportsData() {
         if (binding == null || sessionManager.getUserId() == null) return;
 
         String userId = sessionManager.getUserId();
-
         String monthName = new DateFormatSymbols(Locale.US).getMonths()[selectedMonth - 1];
-        binding.tvReportMonthYearPicker.setText(String.format(Locale.US, "%s %d", monthName, selectedYear));
+        binding.tvReportMonthYear.setText(String.format(Locale.US, "%s %d", monthName, selectedYear));
+        binding.tvIncomeVsExpenseMonthLabel.setText(String.format(Locale.US, "%s %d", monthName.substring(0, Math.min(3, monthName.length())), selectedYear));
 
-        // 1. Calculate Monthly Totals
-        double monthIncome = dbHelper.getMonthlyTotalByType(userId, selectedMonth, selectedYear, "CREDIT");
-        double monthExpense = dbHelper.getMonthlyTotalByType(userId, selectedMonth, selectedYear, "DEBIT");
-        double netSavings = monthIncome - monthExpense;
-        double percentSaved = (monthIncome > 0) ? (netSavings / monthIncome) * 100 : 0;
+        double totalIncome = dbHelper.getMonthlyTotalByType(userId, selectedMonth, selectedYear, "CREDIT");
+        double totalExpenses = dbHelper.getMonthlyTotalByType(userId, selectedMonth, selectedYear, "DEBIT");
+        double netSavings = totalIncome - totalExpenses;
 
-        binding.tvReportTotalIncome.setText(String.format(Locale.US, "+%s", DateUtils.formatCurrency(monthIncome)));
-        binding.tvReportTotalExpenses.setText(String.format(Locale.US, "-%s", DateUtils.formatCurrency(monthExpense)));
-        binding.tvReportNetSavings.setText(DateUtils.formatCurrency(netSavings));
-        binding.tvReportNetSavings.setTextColor(ContextCompat.getColor(requireContext(), netSavings >= 0 ? R.color.green_income : R.color.red_expense));
-        binding.tvReportPercentSaved.setText(String.format(Locale.US, "Saved %.1f%% of income", percentSaved));
+        // Net Savings Card
+        binding.tvNetSavingsAmount.setText(DateUtils.formatCurrency(netSavings));
+        binding.tvReportTotalIncome.setText("+" + DateUtils.formatCurrency(totalIncome));
+        binding.tvReportTotalExpenses.setText("-" + DateUtils.formatCurrency(totalExpenses));
 
-        List<Transaction> monthTransactions = dbHelper.getTransactions(userId, null, null, null, selectedMonth, selectedYear, null);
+        int savedPercent = (totalIncome > 0) ? (int) Math.round((netSavings / totalIncome) * 100) : 0;
+        savedPercent = Math.max(0, savedPercent);
+        binding.tvNetSavingsPercentPill.setText(savedPercent + "% saved");
 
-        if (monthTransactions.isEmpty() && monthIncome == 0 && monthExpense == 0) {
-            binding.llReportEmptyState.setVisibility(View.VISIBLE);
-            binding.llReportChartsContainer.setVisibility(View.GONE);
-            return;
-        } else {
-            binding.llReportEmptyState.setVisibility(View.GONE);
-            binding.llReportChartsContainer.setVisibility(View.VISIBLE);
-        }
+        // 1. Income vs Expenses Bar Chart
+        setupIncomeVsExpensesChart(totalIncome, totalExpenses);
 
-        // 2. Setup Chart 1: Income vs Expenses BarChart
-        setupIncomeVsExpenseChart(monthIncome, monthExpense);
-
-        // 3. Setup Chart 2: Expense Distribution Donut PieChart
+        // 2. Expense Distribution Pie Chart
         setupExpenseDistributionChart(userId);
 
-        // 4. Setup Chart 3: Monthly Spending Trends LineChart
-        setupSpendingTrendsChart(userId);
+        // 3. Monthly Spending Trends Line Chart
+        setupMonthlyTrendsChart(userId);
 
-        // 5. Setup Chart 4: Budget vs Actual Grouped BarChart
+        // 4. Budget vs Actual Bar Chart
         setupBudgetVsActualChart(userId);
     }
 
-    private void setupIncomeVsExpenseChart(double income, double expense) {
+    private void setupIncomeVsExpensesChart(double income, double expenses) {
+        BarChart chart = binding.chartIncomeVsExpenses;
+        boolean hasData = (income > 0 || expenses > 0);
+
+        if (!hasData) {
+            chart.setVisibility(View.GONE);
+            binding.tvEmptyIncomeVsExpenses.setVisibility(View.VISIBLE);
+            return;
+        }
+
+        chart.setVisibility(View.VISIBLE);
+        binding.tvEmptyIncomeVsExpenses.setVisibility(View.GONE);
+
         List<BarEntry> entries = new ArrayList<>();
         entries.add(new BarEntry(0f, (float) income));
-        entries.add(new BarEntry(1f, (float) expense));
+        entries.add(new BarEntry(1f, (float) expenses));
 
-        BarDataSet dataSet = new BarDataSet(entries, "Monthly Overview");
+        BarDataSet dataSet = new BarDataSet(entries, "");
         int greenColor = ContextCompat.getColor(requireContext(), R.color.green_income);
-        int redColor = ContextCompat.getColor(requireContext(), R.color.red_expense);
-        dataSet.setColors(new int[]{greenColor, redColor});
-        dataSet.setValueTextColor(Color.WHITE);
-        dataSet.setValueTextSize(12f);
+        int salmonColor = ContextCompat.getColor(requireContext(), R.color.red_expense);
+        dataSet.setColors(new int[]{greenColor, salmonColor});
+        dataSet.setValueTextColor(ContextCompat.getColor(requireContext(), R.color.text_primary));
+        dataSet.setValueTextSize(spToPx(10f));
+        dataSet.setValueFormatter(new ValueFormatter() {
+            @Override
+            public String getFormattedValue(float value) {
+                return "Rs. " + String.format(Locale.US, "%,.0f", value);
+            }
+        });
 
-        BarData barData = new BarData(dataSet);
-        barData.setBarWidth(0.4f);
+        BarData data = new BarData(dataSet);
+        data.setBarWidth(0.45f);
+        chart.setData(data);
 
-        binding.chartIncomeVsExpense.setData(barData);
-        binding.chartIncomeVsExpense.getDescription().setEnabled(false);
-        binding.chartIncomeVsExpense.getLegend().setTextColor(Color.WHITE);
-        binding.chartIncomeVsExpense.getAxisRight().setEnabled(false);
+        chart.getDescription().setEnabled(false);
+        chart.getLegend().setEnabled(false);
+        chart.setTouchEnabled(false);
+        chart.setDrawValueAboveBar(true);
 
-        XAxis xAxis = binding.chartIncomeVsExpense.getXAxis();
-        xAxis.setValueFormatter(new IndexAxisValueFormatter(new String[]{"Income", "Expense"}));
-        xAxis.setTextColor(Color.WHITE);
+        XAxis xAxis = chart.getXAxis();
         xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
+        xAxis.setDrawGridLines(false);
         xAxis.setGranularity(1f);
+        xAxis.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_secondary));
+        xAxis.setTextSize(12f);
+        xAxis.setValueFormatter(new IndexAxisValueFormatter(new String[]{"Income", "Expenses"}));
 
-        binding.chartIncomeVsExpense.getAxisLeft().setTextColor(Color.WHITE);
-        binding.chartIncomeVsExpense.animateY(800);
-        binding.chartIncomeVsExpense.invalidate();
+        chart.getAxisLeft().setEnabled(false);
+        chart.getAxisRight().setEnabled(false);
+        chart.invalidate();
     }
 
     private void setupExpenseDistributionChart(String userId) {
-        List<Category> debitCategories = dbHelper.getCategoriesByType(userId, "DEBIT");
-        List<PieEntry> entries = new ArrayList<>();
+        PieChart chart = binding.chartExpenseDistribution;
+        LinearLayout legendContainer = binding.llPieLegendContainer;
+        legendContainer.removeAllViews();
 
-        double totalExpense = 0.0;
-        for (Category c : debitCategories) {
+        List<Category> categories = dbHelper.getCategoriesByType(userId, "DEBIT");
+        List<PieEntry> entries = new ArrayList<>();
+        List<Integer> colors = new ArrayList<>();
+
+        int[] palette = new int[]{
+                ContextCompat.getColor(requireContext(), R.color.green_income),
+                ContextCompat.getColor(requireContext(), R.color.progress_green),
+                ContextCompat.getColor(requireContext(), R.color.red_expense),
+                Color.parseColor("#8A8A8D"),
+                Color.parseColor("#A0C8FF"),
+                Color.parseColor("#D0BCFF")
+        };
+
+        double totalCatExpenses = 0.0;
+        Map<String, Double> catSpendingMap = new HashMap<>();
+
+        for (Category c : categories) {
             double spent = dbHelper.getCategorySpending(userId, c.getId(), selectedMonth, selectedYear);
             if (spent > 0) {
-                entries.add(new PieEntry((float) spent, c.getName()));
-                totalExpense += spent;
+                catSpendingMap.put(c.getName(), spent);
+                totalCatExpenses += spent;
             }
         }
 
-        if (entries.isEmpty()) {
-            binding.chartExpenseDistribution.clear();
-            binding.chartExpenseDistribution.setNoDataText("No expenses in this month");
-            binding.chartExpenseDistribution.setNoDataTextColor(Color.WHITE);
+        if (catSpendingMap.isEmpty()) {
+            chart.setVisibility(View.GONE);
+            binding.tvEmptyExpenseDistribution.setVisibility(View.VISIBLE);
             return;
+        }
+
+        chart.setVisibility(View.VISIBLE);
+        binding.tvEmptyExpenseDistribution.setVisibility(View.GONE);
+
+        int colorIdx = 0;
+        for (Map.Entry<String, Double> entry : catSpendingMap.entrySet()) {
+            entries.add(new PieEntry(entry.getValue().floatValue(), entry.getKey()));
+            colors.add(palette[colorIdx % palette.length]);
+            colorIdx++;
         }
 
         PieDataSet dataSet = new PieDataSet(entries, "");
-        int[] palette = new int[]{
-                ContextCompat.getColor(requireContext(), R.color.red_expense),
-                ContextCompat.getColor(requireContext(), R.color.accent_blue),
-                ContextCompat.getColor(requireContext(), R.color.accent_purple),
-                ContextCompat.getColor(requireContext(), R.color.accent_gold),
-                ContextCompat.getColor(requireContext(), R.color.green_income)
-        };
-        dataSet.setColors(palette);
-        dataSet.setValueTextColor(Color.WHITE);
-        dataSet.setValueTextSize(11f);
+        dataSet.setColors(colors);
+        dataSet.setSliceSpace(3f);
+        dataSet.setDrawValues(false); // No text on slices
 
-        PieData pieData = new PieData(dataSet);
-        pieData.setValueFormatter(new PercentFormatter());
+        PieData data = new PieData(dataSet);
+        chart.setData(data);
 
-        binding.chartExpenseDistribution.setData(pieData);
-        binding.chartExpenseDistribution.setDrawHoleEnabled(true);
-        binding.chartExpenseDistribution.setHoleColor(Color.TRANSPARENT);
-        binding.chartExpenseDistribution.setCenterText(String.format(Locale.US, "Total\n%s", DateUtils.formatCurrency(totalExpense)));
-        binding.chartExpenseDistribution.setCenterTextColor(Color.WHITE);
-        binding.chartExpenseDistribution.setCenterTextSize(14f);
-        binding.chartExpenseDistribution.getDescription().setEnabled(false);
+        chart.getDescription().setEnabled(false);
+        chart.getLegend().setEnabled(false);
+        chart.setUsePercentValues(false);
+        chart.setDrawHoleEnabled(true);
+        chart.setHoleColor(Color.TRANSPARENT);
+        chart.setHoleRadius(65f);
+        chart.setTransparentCircleRadius(0f);
+        chart.setDrawCenterText(true);
 
-        Legend legend = binding.chartExpenseDistribution.getLegend();
-        legend.setTextColor(Color.WHITE);
-        legend.setWordWrapEnabled(true);
+        String centerStr = String.format(Locale.US, "Total\nRs. %.0fk", totalCatExpenses / 1000.0);
+        chart.setCenterText(centerStr);
+        chart.setCenterTextColor(ContextCompat.getColor(requireContext(), R.color.text_primary));
+        chart.setCenterTextSize(14f);
+        chart.invalidate();
 
-        binding.chartExpenseDistribution.animateXY(800, 800);
-        binding.chartExpenseDistribution.invalidate();
+        // Build Custom Legend List
+        final double finalTotal = totalCatExpenses;
+        int i = 0;
+        for (Map.Entry<String, Double> entry : catSpendingMap.entrySet()) {
+            View legendRow = LayoutInflater.from(requireContext()).inflate(R.layout.item_pie_legend, legendContainer, false);
+            View colorDot = legendRow.findViewById(R.id.viewLegendColorDot);
+            TextView tvName = legendRow.findViewById(R.id.tvLegendCategoryName);
+            TextView tvPercentAmt = legendRow.findViewById(R.id.tvLegendPercentAmount);
+
+            colorDot.setBackgroundColor(palette[i % palette.length]);
+            tvName.setText(entry.getKey());
+
+            int pct = (finalTotal > 0) ? (int) Math.round((entry.getValue() / finalTotal) * 100) : 0;
+            tvPercentAmt.setText(String.format(Locale.US, "%d%% · %s", pct, DateUtils.formatCurrency(entry.getValue())));
+
+            legendContainer.addView(legendRow);
+            i++;
+        }
     }
 
-    private void setupSpendingTrendsChart(String userId) {
-        Map<String, Double> trendsMap = dbHelper.getMonthlyExpenseTotals(userId);
+    private void setupMonthlyTrendsChart(String userId) {
+        LineChart chart = binding.chartMonthlyTrends;
+
         List<Entry> entries = new ArrayList<>();
-        List<String> monthLabels = new ArrayList<>();
+        List<String> xLabels = new ArrayList<>();
 
         Calendar cal = Calendar.getInstance();
-        int index = 0;
-        for (int i = 5; i >= 0; i--) {
-            Calendar tempCal = (Calendar) cal.clone();
-            tempCal.add(Calendar.MONTH, -i);
-            int m = tempCal.get(Calendar.MONTH) + 1;
-            int y = tempCal.get(Calendar.YEAR);
+        cal.set(selectedYear, selectedMonth - 1, 1);
 
-            String monthStr = String.format(Locale.US, "%04d-%02d", y, m);
-            String monthShort = new DateFormatSymbols(Locale.US).getShortMonths()[m - 1];
+        // Go back 5 months to get 6 months total
+        cal.add(Calendar.MONTH, -5);
 
-            double spent = dbHelper.getMonthlyTotalByType(userId, m, y, "DEBIT");
-            entries.add(new Entry(index, (float) spent));
-            monthLabels.add(monthShort);
-            index++;
+        for (int i = 0; i < 6; i++) {
+            int m = cal.get(Calendar.MONTH) + 1;
+            int y = cal.get(Calendar.YEAR);
+            double mExpense = dbHelper.getMonthlyTotalByType(userId, m, y, "DEBIT");
+
+            entries.add(new Entry(i, (float) mExpense));
+            String mName = new DateFormatSymbols(Locale.US).getShortMonths()[m - 1];
+            xLabels.add(mName);
+
+            cal.add(Calendar.MONTH, 1);
         }
 
-        LineDataSet dataSet = new LineDataSet(entries, "6-Month Expenses Trend");
-        dataSet.setColor(ContextCompat.getColor(requireContext(), R.color.accent_blue));
+        LineDataSet dataSet = new LineDataSet(entries, "");
+        dataSet.setColor(ContextCompat.getColor(requireContext(), R.color.green_income));
         dataSet.setCircleColor(ContextCompat.getColor(requireContext(), R.color.green_income));
-        dataSet.setLineWidth(2.5f);
+        dataSet.setLineWidth(2f);
         dataSet.setCircleRadius(4f);
-        dataSet.setValueTextColor(Color.WHITE);
-        dataSet.setMode(LineDataSet.Mode.CUBIC_BEZIER);
+        dataSet.setDrawCircleHole(false);
+        dataSet.setMode(LineDataSet.Mode.LINEAR); // Straight line mode, no smoothing
+        dataSet.setValueTextColor(ContextCompat.getColor(requireContext(), R.color.text_primary));
+        dataSet.setValueTextSize(10f);
+        dataSet.setValueFormatter(new ValueFormatter() {
+            @Override
+            public String getFormattedValue(float value) {
+                return String.format(Locale.US, "%.1fk", value / 1000.0);
+            }
+        });
 
-        LineData lineData = new LineData(dataSet);
-        binding.chartSpendingTrends.setData(lineData);
-        binding.chartSpendingTrends.getDescription().setEnabled(false);
-        binding.chartSpendingTrends.getLegend().setTextColor(Color.WHITE);
-        binding.chartSpendingTrends.getAxisRight().setEnabled(false);
+        LineData data = new LineData(dataSet);
+        chart.setData(data);
 
-        XAxis xAxis = binding.chartSpendingTrends.getXAxis();
-        xAxis.setValueFormatter(new IndexAxisValueFormatter(monthLabels));
-        xAxis.setTextColor(Color.WHITE);
+        chart.getDescription().setEnabled(false);
+        chart.getLegend().setEnabled(false);
+
+        XAxis xAxis = chart.getXAxis();
         xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
-        xAxis.setGranularity(1f);
+        xAxis.setDrawGridLines(false);
+        xAxis.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_secondary));
+        xAxis.setValueFormatter(new IndexAxisValueFormatter(xLabels));
 
-        binding.chartSpendingTrends.getAxisLeft().setTextColor(Color.WHITE);
-        binding.chartSpendingTrends.animateX(800);
-        binding.chartSpendingTrends.invalidate();
+        chart.getAxisLeft().setDrawGridLines(true);
+        chart.getAxisLeft().enableGridDashedLine(10f, 10f, 0f);
+        chart.getAxisLeft().setGridColor(ContextCompat.getColor(requireContext(), R.color.stroke_color));
+        chart.getAxisLeft().setTextColor(ContextCompat.getColor(requireContext(), R.color.text_secondary));
+        chart.getAxisLeft().setAxisMinimum(0f);
+        chart.getAxisRight().setEnabled(false);
+        chart.invalidate();
     }
 
     private void setupBudgetVsActualChart(String userId) {
-        List<Budget> budgets = dbHelper.getBudgetsForMonth(userId, selectedMonth, selectedYear);
+        BarChart chart = binding.chartBudgetVsActual;
 
-        if (budgets.isEmpty()) {
-            binding.chartBudgetVsActual.clear();
-            binding.chartBudgetVsActual.setNoDataText("No budgets configured for this month");
-            binding.chartBudgetVsActual.setNoDataTextColor(Color.WHITE);
+        List<Category> categories = dbHelper.getCategoriesByType(userId, "DEBIT");
+        List<BarEntry> budgetEntries = new ArrayList<>();
+        List<BarEntry> actualEntries = new ArrayList<>();
+        List<String> xLabels = new ArrayList<>();
+
+        int idx = 0;
+        for (Category c : categories) {
+            if (idx >= 5) break; // Limit to 5 categories to fit cleanly
+            Budget b = dbHelper.getBudget(userId, c.getId(), selectedMonth, selectedYear);
+            double budgetAmt = (b != null) ? b.getAmount() : 0.0;
+            double actualAmt = dbHelper.getCategorySpending(userId, c.getId(), selectedMonth, selectedYear);
+
+            if (budgetAmt > 0 || actualAmt > 0) {
+                budgetEntries.add(new BarEntry(idx, (float) budgetAmt));
+                actualEntries.add(new BarEntry(idx, (float) actualAmt));
+
+                String name = c.getName();
+                if (name.length() > 6) name = name.substring(0, 6) + ".";
+                xLabels.add(name);
+                idx++;
+            }
+        }
+
+        if (xLabels.isEmpty()) {
+            chart.setVisibility(View.GONE);
+            binding.tvEmptyBudgetVsActual.setVisibility(View.VISIBLE);
             return;
         }
 
-        List<BarEntry> budgetEntries = new ArrayList<>();
-        List<BarEntry> actualEntries = new ArrayList<>();
-        List<String> catLabels = new ArrayList<>();
+        chart.setVisibility(View.VISIBLE);
+        binding.tvEmptyBudgetVsActual.setVisibility(View.GONE);
 
-        for (int i = 0; i < budgets.size(); i++) {
-            Budget b = budgets.get(i);
-            Category cat = dbHelper.getCategoryById(b.getCategoryId());
-            String catName = (cat != null) ? cat.getName() : "Cat " + (i + 1);
+        BarDataSet budgetSet = new BarDataSet(budgetEntries, "Budget");
+        budgetSet.setColor(Color.parseColor("#3A3A3D"));
+        budgetSet.setDrawValues(false);
 
-            double spent = dbHelper.getCategorySpending(userId, b.getCategoryId(), selectedMonth, selectedYear);
+        BarDataSet actualSet = new BarDataSet(actualEntries, "Actual");
+        actualSet.setColor(ContextCompat.getColor(requireContext(), R.color.green_income));
+        actualSet.setDrawValues(false);
 
-            budgetEntries.add(new BarEntry(i, (float) b.getAmount()));
-            actualEntries.add(new BarEntry(i, (float) spent));
-            catLabels.add(catName);
-        }
-
-        BarDataSet setBudget = new BarDataSet(budgetEntries, "Allocated Budget");
-        setBudget.setColor(ContextCompat.getColor(requireContext(), R.color.accent_blue));
-        setBudget.setValueTextColor(Color.WHITE);
-
-        BarDataSet setActual = new BarDataSet(actualEntries, "Actual Spent");
-        setActual.setColor(ContextCompat.getColor(requireContext(), R.color.red_expense));
-        setActual.setValueTextColor(Color.WHITE);
-
-        BarData data = new BarData(setBudget, setActual);
+        BarData data = new BarData(budgetSet, actualSet);
         data.setBarWidth(0.35f);
+        chart.setData(data);
 
-        binding.chartBudgetVsActual.setData(data);
-        binding.chartBudgetVsActual.getDescription().setEnabled(false);
-        binding.chartBudgetVsActual.getLegend().setTextColor(Color.WHITE);
-        binding.chartBudgetVsActual.getAxisRight().setEnabled(false);
+        chart.getDescription().setEnabled(false);
+        chart.getLegend().setEnabled(false);
 
-        XAxis xAxis = binding.chartBudgetVsActual.getXAxis();
-        xAxis.setValueFormatter(new IndexAxisValueFormatter(catLabels));
-        xAxis.setTextColor(Color.WHITE);
+        XAxis xAxis = chart.getXAxis();
         xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
+        xAxis.setDrawGridLines(false);
         xAxis.setGranularity(1f);
+        xAxis.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_secondary));
+        xAxis.setValueFormatter(new IndexAxisValueFormatter(xLabels));
 
-        binding.chartBudgetVsActual.getAxisLeft().setTextColor(Color.WHITE);
-        binding.chartBudgetVsActual.animateY(800);
-        binding.chartBudgetVsActual.invalidate();
-    }
-
-    @Override
-    public void onResume() {
-        super.onResume();
-        loadReportData();
+        chart.getAxisLeft().setEnabled(false);
+        chart.getAxisRight().setEnabled(false);
+        chart.invalidate();
     }
 
     public void refreshData() {
-        loadReportData();
+        loadReportsData();
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
         binding = null;
+    }
+
+    private float spToPx(float sp) {
+        return sp * getResources().getDisplayMetrics().density;
     }
 }
