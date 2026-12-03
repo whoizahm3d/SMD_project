@@ -81,12 +81,12 @@ public class TransactionAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
 
         if (holder.getItemViewType() == TransactionListItem.TYPE_HEADER) {
             HeaderViewHolder headerHolder = (HeaderViewHolder) holder;
-            headerHolder.tvHeaderDate.setText(DateUtils.formatDateDisplay(item.getDateHeader()));
+            headerHolder.tvHeaderDate.setText(DateUtils.formatDateHeader(item.getDateHeader()));
 
             double total = item.getDailyTotal();
             if (total < 0) {
                 headerHolder.tvHeaderTotal.setText("-" + DateUtils.formatCurrency(Math.abs(total)));
-                headerHolder.tvHeaderTotal.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.red_expense));
+                headerHolder.tvHeaderTotal.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_secondary));
             } else {
                 headerHolder.tvHeaderTotal.setText("+" + DateUtils.formatCurrency(total));
                 headerHolder.tvHeaderTotal.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.green_income));
@@ -102,13 +102,13 @@ public class TransactionAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
 
             String descAcc = transaction.getDescription();
             if (descAcc == null || descAcc.isEmpty()) {
-                descAcc = transaction.getAccountName();
+                descAcc = catName + " • " + DateUtils.formatDateRow(transaction.getDate());
             } else {
-                descAcc += " • " + transaction.getAccountName();
+                descAcc = catName + " • " + descAcc;
             }
             txHolder.tvDescriptionAccount.setText(descAcc);
 
-            txHolder.tvDate.setText(transaction.getDate());
+            txHolder.tvDate.setText(DateUtils.formatDateRow(transaction.getDate()));
 
             boolean isDebit = "DEBIT".equalsIgnoreCase(transaction.getType());
             int iconRes = getCategoryIconRes(category != null ? category.getIcon() : null);

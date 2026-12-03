@@ -34,7 +34,20 @@ public class DateUtils {
         }
     }
 
-    public static String formatDateDisplay(String dateStr) {
+    public static String formatDateRow(String dateStr) {
+        if (dateStr == null || dateStr.isEmpty()) return "";
+        try {
+            SimpleDateFormat sdfInput = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+            Date date = sdfInput.parse(dateStr);
+            if (date == null) return dateStr;
+            SimpleDateFormat sdfOutput = new SimpleDateFormat("MMM d", Locale.US);
+            return sdfOutput.format(date);
+        } catch (Exception e) {
+            return dateStr;
+        }
+    }
+
+    public static String formatDateHeader(String dateStr) {
         if (dateStr == null || dateStr.isEmpty()) return "";
         try {
             SimpleDateFormat sdfInput = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
@@ -48,19 +61,25 @@ public class DateUtils {
             Calendar yesterday = Calendar.getInstance();
             yesterday.add(Calendar.DAY_OF_YEAR, -1);
 
+            SimpleDateFormat monthDayFormat = new SimpleDateFormat("MMM d", Locale.US);
+
             if (inputCal.get(Calendar.YEAR) == today.get(Calendar.YEAR) &&
                 inputCal.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR)) {
-                return "Today";
+                return "Today, " + monthDayFormat.format(date);
             } else if (inputCal.get(Calendar.YEAR) == yesterday.get(Calendar.YEAR) &&
                        inputCal.get(Calendar.DAY_OF_YEAR) == yesterday.get(Calendar.DAY_OF_YEAR)) {
-                return "Yesterday";
+                return "Yesterday, " + monthDayFormat.format(date);
             } else {
-                SimpleDateFormat sdfOutput = new SimpleDateFormat("MMM dd, yyyy", Locale.US);
+                SimpleDateFormat sdfOutput = new SimpleDateFormat("MMM d, yyyy", Locale.US);
                 return sdfOutput.format(date);
             }
         } catch (Exception e) {
             return dateStr;
         }
+    }
+
+    public static String formatDateDisplay(String dateStr) {
+        return formatDateHeader(dateStr);
     }
 
     public static int getMonthFromDate(String dateStr) {

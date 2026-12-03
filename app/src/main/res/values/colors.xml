@@ -1,21 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg_dark">#121212</color>
-    <color name="card_bg">#1E1E1E</color>
-    <color name="card_bg_elevated">#262626</color>
-    <color name="input_bg">#2A2A2A</color>
-    <color name="stroke_color">#3A3A3A</color>
+    <color name="bg_dark">#131316</color>
+    <color name="card_bg">#1B1B1E</color>
+    <color name="card_alt">#1F1F22</color>
+    <color name="elevated_bg">#2A2A2D</color>
+    <color name="stroke_color">#353438</color>
 
-    <color name="green_income">#2ECC71</color>
-    <color name="red_expense">#E74C3C</color>
-    <color name="accent_blue">#3498DB</color>
-    <color name="accent_purple">#9B59B6</color>
-    <color name="accent_gold">#F1C40F</color>
+    <color name="text_white">#E4E1E6</color>
+    <color name="text_primary">#E4E1E6</color>
+    <color name="text_gray">#A8A6AD</color>
+    <color name="text_secondary">#A8A6AD</color>
+    <color name="text_muted">#77757E</color>
 
-    <color name="text_white">#FFFFFF</color>
-    <color name="text_gray">#B0B0B0</color>
-    <color name="text_muted">#777777</color>
+    <color name="green_income">#86D7A7</color>
+    <color name="progress_green">#B7D8C0</color>
+    <color name="primary_btn_fill">#D3F4DC</color>
+    <color name="red_expense">#FFB4AB</color>
 
-    <color name="nav_active">#2ECC71</color>
-    <color name="nav_inactive">#777777</color>
+    <color name="accent_blue">#A0C8FF</color>
+    <color name="accent_purple">#D0BCFF</color>
+    <color name="accent_gold">#E7C46C</color>
+
+    <color name="nav_active">#86D7A7</color>
+    <color name="nav_inactive">#A8A6AD</color>
 </resources>
