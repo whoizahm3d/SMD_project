@@ -22,14 +22,18 @@
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabLayout"
         android:layout_width="match_parent"
-        android:layout_height="62dp"
+        android:layout_height="60dp"
         android:background="@color/bg_dark"
         app:tabBackground="@color/bg_dark"
+        app:tabGravity="fill"
         app:tabIndicatorColor="@color/green_income"
         app:tabIndicatorHeight="2dp"
+        app:tabInlineLabel="false"
+        app:tabMaxWidth="0dp"
         app:tabMode="fixed"
         app:tabRippleColor="@null"
-        app:tabSelectedTextColor="@color/text_white"
+        app:tabSelectedTextColor="@color/green_income"
+        app:tabTextAppearance="@style/CustomTabTextAppearance"
         app:tabTextColor="@color/text_muted" />
 
 </LinearLayout>

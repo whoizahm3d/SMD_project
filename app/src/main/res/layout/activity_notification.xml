@@ -38,12 +38,13 @@
             android:id="@+id/btnMarkAllRead"
             android:layout_width="wrap_content"
             android:layout_height="36dp"
-            android:background="@drawable/bg_button_secondary"
-            android:paddingHorizontal="10dp"
+            android:background="@drawable/bg_button_primary"
+            android:paddingHorizontal="12dp"
             android:text="Mark all read"
             android:textAllCaps="false"
-            android:textColor="@color/green_income"
-            android:textSize="12sp" />
+            android:textColor="@color/bg_dark"
+            android:textSize="12sp"
+            android:textStyle="bold" />
 
     </LinearLayout>
 

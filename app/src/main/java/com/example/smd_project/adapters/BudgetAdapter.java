@@ -57,6 +57,9 @@ public class BudgetAdapter extends RecyclerView.Adapter<BudgetAdapter.BudgetView
         String catName = (category != null) ? category.getName() : "General";
         holder.tvCategoryName.setText(catName);
 
+        int iconRes = TransactionAdapter.getCategoryIconRes(category != null ? category.getIcon() : null);
+        holder.ivCategoryIcon.setImageResource(iconRes);
+
         double spent = dbHelper.getCategorySpending(budget.getUserId(), budget.getCategoryId(), budget.getMonth(), budget.getYear());
         double allocated = budget.getAmount();
         double remaining = allocated - spent;

@@ -41,6 +41,23 @@ public class TransactionAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         notifyDataSetChanged();
     }
 
+    public static int getCategoryIconRes(String iconKey) {
+        if (iconKey == null) return R.drawable.ic_debit;
+        switch (iconKey.toLowerCase()) {
+            case "ic_food": return R.drawable.ic_food;
+            case "ic_transport": return R.drawable.ic_transport;
+            case "ic_shopping": return R.drawable.ic_shopping;
+            case "ic_education": return R.drawable.ic_education;
+            case "ic_entertainment": return R.drawable.ic_entertainment;
+            case "ic_utilities": return R.drawable.ic_utilities;
+            case "ic_salary": return R.drawable.ic_salary;
+            case "ic_freelance": return R.drawable.ic_freelance;
+            case "ic_gift": return R.drawable.ic_gift;
+            case "ic_investment": return R.drawable.ic_investment;
+            default: return R.drawable.ic_debit;
+        }
+    }
+
     @Override
     public int getItemViewType(int position) {
         return items.get(position).getType();
@@ -94,15 +111,16 @@ public class TransactionAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
             txHolder.tvDate.setText(transaction.getDate());
 
             boolean isDebit = "DEBIT".equalsIgnoreCase(transaction.getType());
+            int iconRes = getCategoryIconRes(category != null ? category.getIcon() : null);
+            txHolder.ivCategoryIcon.setImageResource(iconRes);
+
             if (isDebit) {
                 txHolder.tvAmount.setText("-" + DateUtils.formatCurrency(transaction.getAmount()));
                 txHolder.tvAmount.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.red_expense));
-                txHolder.ivCategoryIcon.setImageResource(R.drawable.ic_debit);
                 txHolder.ivCategoryIcon.setColorFilter(ContextCompat.getColor(holder.itemView.getContext(), R.color.red_expense));
             } else {
                 txHolder.tvAmount.setText("+" + DateUtils.formatCurrency(transaction.getAmount()));
                 txHolder.tvAmount.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.green_income));
-                txHolder.ivCategoryIcon.setImageResource(R.drawable.ic_credit);
                 txHolder.ivCategoryIcon.setColorFilter(ContextCompat.getColor(holder.itemView.getContext(), R.color.green_income));
             }
 
