@@ -99,12 +99,14 @@ public class TransactionAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
             Category category = dbHelper.getCategoryById(transaction.getCategoryId());
             String catName = (category != null) ? category.getName() : "General";
 
+            // Title = description (fallback category name)
             String title = transaction.getDescription();
             if (title == null || title.isEmpty()) {
                 title = catName;
             }
             txHolder.tvCategoryName.setText(title);
 
+            // Subtitle = "Category • Dec 3" or "Category • Today"
             String dateRow = DateUtils.formatDateRow(transaction.getDate());
             String subtitle = catName + " • " + (dateRow.equals("Dec 3") || dateRow.startsWith("Today") ? "Today" : dateRow);
             txHolder.tvDescriptionAccount.setText(subtitle);
@@ -123,7 +125,7 @@ public class TransactionAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
                 txHolder.ivCategoryIcon.setColorFilter(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_primary));
             }
 
-            // Hide divider if last item or next item is a header
+            // No divider after the last row or if next item is a header
             boolean isLastItem = (position == items.size() - 1);
             boolean nextIsHeader = (!isLastItem && items.get(position + 1).getType() == TransactionListItem.TYPE_HEADER);
             if (isLastItem || nextIsHeader) {

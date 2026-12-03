@@ -1,6 +1,5 @@
 package com.example.smd_project.utils;
 
-import android.graphics.Color;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.RelativeSizeSpan;
@@ -115,9 +114,8 @@ public class DateUtils {
     public static SpannableString formatCurrencySpannable(double amount) {
         String fullStr = formatCurrency(amount);
         SpannableString spannableString = new SpannableString(fullStr);
-        // Scale down "Rs. " prefix to 65% size
         if (fullStr.startsWith("Rs. ")) {
-            spannableString.setSpan(new RelativeSizeSpan(0.65f), 0, 4, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            spannableString.setSpan(new RelativeSizeSpan(0.60f), 0, 4, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
         return spannableString;
     }
