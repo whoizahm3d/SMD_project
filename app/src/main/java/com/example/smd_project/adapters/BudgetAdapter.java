@@ -82,27 +82,37 @@ public class BudgetAdapter extends RecyclerView.Adapter<BudgetAdapter.BudgetView
             holder.tvRemaining.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.red_expense));
 
             holder.tvStatusBadge.setVisibility(View.GONE);
-            holder.pbProgress.setProgressDrawable(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_button_secondary));
+            holder.pbProgress.setProgressDrawable(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_button_secondary)); // or salmon progress
 
         } else if (percent >= 80) {
             holder.tvAmountMain.setText(DateUtils.formatCurrency(remaining));
-            holder.tvAmountMain.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_white));
+            holder.tvAmountMain.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_primary));
 
             holder.tvRemaining.setText("remaining");
-            holder.tvRemaining.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.accent_gold));
+            holder.tvRemaining.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_secondary));
 
             holder.tvStatusBadge.setVisibility(View.VISIBLE);
             holder.tvStatusBadge.setText("Near limit");
             holder.tvStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.accent_gold));
 
+            holder.pbProgress.setProgressDrawable(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_progress_bar));
+
         } else {
             holder.tvAmountMain.setText(DateUtils.formatCurrency(remaining));
-            holder.tvAmountMain.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_white));
+            holder.tvAmountMain.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_primary));
 
             holder.tvRemaining.setText("remaining");
             holder.tvRemaining.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.green_income));
 
             holder.tvStatusBadge.setVisibility(View.GONE);
+            holder.pbProgress.setProgressDrawable(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_progress_bar));
+        }
+
+        // Hide divider on last item
+        if (position == budgetList.size() - 1) {
+            holder.viewDivider.setVisibility(View.GONE);
+        } else {
+            holder.viewDivider.setVisibility(View.VISIBLE);
         }
 
         holder.itemView.setOnClickListener(v -> {
@@ -124,6 +134,7 @@ public class BudgetAdapter extends RecyclerView.Adapter<BudgetAdapter.BudgetView
         ImageView ivCategoryIcon;
         TextView tvCategoryName, tvStatusBadge, tvSpentAllocated, tvAmountMain, tvRemaining, tvPercent;
         ProgressBar pbProgress;
+        View viewDivider;
 
         BudgetViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -135,6 +146,7 @@ public class BudgetAdapter extends RecyclerView.Adapter<BudgetAdapter.BudgetView
             tvRemaining = itemView.findViewById(R.id.tvBudgetRemaining);
             tvPercent = itemView.findViewById(R.id.tvBudgetPercent);
             pbProgress = itemView.findViewById(R.id.pbBudgetRowProgress);
+            viewDivider = itemView.findViewById(R.id.viewBudgetDivider);
         }
     }
 }

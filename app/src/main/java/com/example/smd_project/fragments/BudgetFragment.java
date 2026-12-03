@@ -78,7 +78,7 @@ public class BudgetFragment extends Fragment {
             loadBudgetsData();
         });
 
-        binding.btnAddNewBudget.setOnClickListener(v -> showAddEditBudgetDialog(null));
+        binding.btnSetNewBudget.setOnClickListener(v -> showAddEditBudgetDialog(null));
 
         loadBudgetsData();
 
@@ -105,22 +105,32 @@ public class BudgetFragment extends Fragment {
         if (binding == null || sessionManager.getUserId() == null) return;
 
         String monthName = new DateFormatSymbols(Locale.US).getMonths()[selectedMonth - 1];
-        binding.tvMonthYearPicker.setText(String.format(Locale.US, "%s %d", monthName, selectedYear));
+        binding.tvCurrentMonthYear.setText(String.format(Locale.US, "%s %d", monthName, selectedYear));
 
         List<Budget> budgets = dbHelper.getBudgetsForMonth(sessionManager.getUserId(), selectedMonth, selectedYear);
-        double totalSpent = dbHelper.getMonthlyTotalByType(sessionManager.getUserId(), selectedMonth, selectedYear, "DEBIT");
-        double totalAllocated = dbHelper.getTotalBudgetForMonth(sessionManager.getUserId(), selectedMonth, selectedYear);
-        double remaining = totalAllocated - totalSpent;
+        
+        double totalAllocated = 0.0;
+        double totalSpentSum = 0.0;
 
-        binding.tvTotalAllocatedBudget.setText("Budget: " + DateUtils.formatCurrency(totalAllocated));
-        binding.tvTotalBudgetSpent.setText("Spent: " + DateUtils.formatCurrency(totalSpent));
-        binding.tvTotalBudgetRemaining.setText("Remaining: " + DateUtils.formatCurrency(remaining));
-        binding.tvTotalBudgetRemaining.setTextColor(ContextCompat.getColor(requireContext(), remaining >= 0 ? R.color.green_income : R.color.red_expense));
+        for (Budget b : budgets) {
+            totalAllocated += b.getAmount();
+            double catSpent = dbHelper.getCategorySpending(b.getUserId(), b.getCategoryId(), b.getMonth(), b.getYear());
+            totalSpentSum += catSpent;
+        }
 
-        int overallPercent = (totalAllocated > 0) ? (int) ((totalSpent / totalAllocated) * 100) : 0;
+        double remaining = totalAllocated - totalSpentSum;
+
+        binding.tvTotalAllocatedAmount.setText(DateUtils.formatCurrencySpannable(totalAllocated));
+        binding.tvTotalSpentSummary.setText(DateUtils.formatCurrency(totalSpentSum));
+        binding.tvTotalRemainingSummary.setText(DateUtils.formatCurrency(remaining));
+        binding.tvTotalRemainingSummary.setTextColor(ContextCompat.getColor(requireContext(), remaining >= 0 ? R.color.green_income : R.color.red_expense));
+
+        int overallPercent = (totalAllocated > 0) ? (int) ((totalSpentSum / totalAllocated) * 100) : 0;
         int displayPercent = Math.min(overallPercent, 100);
-        binding.pbOverallBudgetProgress.setProgress(displayPercent);
-        binding.tvOverallBudgetPercent.setText(String.format(Locale.US, "%d%%", overallPercent));
+        binding.pbOverallProgress.setProgress(displayPercent);
+        binding.tvOverallSpendPercent.setText(String.format(Locale.US, "%d%%", overallPercent));
+
+        binding.tvCategoryCount.setText(String.format(Locale.US, "%d %s", budgets.size(), budgets.size() == 1 ? "Category" : "Categories"));
 
         adapter.setItems(budgets);
         binding.tvEmptyBudgets.setVisibility(budgets.isEmpty() ? View.VISIBLE : View.GONE);
@@ -147,7 +157,6 @@ public class BudgetFragment extends Fragment {
         boolean isEdit = (existingBudget != null);
         tvTitle.setText(isEdit ? "Edit Category Budget" : "Set Monthly Budget");
 
-        // Load DEBIT Categories
         List<Category> debitCategories = dbHelper.getCategoriesByType(sessionManager.getUserId(), "DEBIT");
         List<String> catNames = new ArrayList<>();
         for (Category c : debitCategories) {
@@ -157,7 +166,6 @@ public class BudgetFragment extends Fragment {
         catAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spCategory.setAdapter(catAdapter);
 
-        // Load Months
         String[] months = new String[]{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
         ArrayAdapter<String> monthAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_item, months);
         monthAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
@@ -220,7 +228,6 @@ public class BudgetFragment extends Fragment {
                 return;
             }
 
-            // DUPLICATE CHECK: A category can have only one budget per month
             Budget duplicate = dbHelper.getBudget(sessionManager.getUserId(), selectedCat.getId(), targetMonth, targetYear);
             if (!isEdit && duplicate != null) {
                 Toast.makeText(requireContext(), "Budget already exists for " + selectedCat.getName() + " in this month. Opening for editing.", Toast.LENGTH_LONG).show();
