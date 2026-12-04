@@ -58,7 +58,7 @@ public class TransactionDialogHelper {
 
         boolean isEdit = (existingTx != null);
         String userId = sessionManager.getUserId();
-        User user = dbHelper.getUser(userId);
+        User user = (userId != null) ? dbHelper.getUser(userId) : null;
         String profileAccountName = (user != null && user.getAccountName() != null) ? user.getAccountName() : "Main Account";
 
         // UI Bindings
@@ -99,13 +99,15 @@ public class TransactionDialogHelper {
 
         tvTitle.setText(isEdit ? "Edit Transaction" : "New Transaction");
 
-        // Auto-focus amount and open keyboard
+        // Auto-focus amount
         etAmount.requestFocus();
         etAmount.postDelayed(() -> {
-            InputMethodManager imm = (InputMethodManager) context.getSystemService(Context.INPUT_METHOD_SERVICE);
-            if (imm != null) {
-                imm.showSoftInput(etAmount, InputMethodManager.SHOW_IMPLICIT);
-            }
+            try {
+                InputMethodManager imm = (InputMethodManager) context.getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (imm != null) {
+                    imm.showSoftInput(etAmount, InputMethodManager.SHOW_IMPLICIT);
+                }
+            } catch (Exception ignored) {}
         }, 200);
 
         // Account Selection State
@@ -267,7 +269,7 @@ public class TransactionDialogHelper {
             showCreateCategoryDialog(context, type, userId, dbHelper, syncHelper, refreshCategoryList);
         });
 
-        // Amount formatting with thousands separators
+        // Amount formatting
         if (isEdit) {
             etAmount.setText(String.format(Locale.US, "%.0f", existingTx.getAmount()));
         }
@@ -316,7 +318,7 @@ public class TransactionDialogHelper {
             datePicker.show();
         });
 
-        // Initial budget card update for Debit (never shown for Credit)
+        // Initial budget card update for Debit
         if ("DEBIT".equalsIgnoreCase(type) && selectedCategory[0] != null) {
             updateBudgetCard(context, userId, selectedCategory[0], etAmount, cardBudgetInfo, tvBudgetCategoryTitle, tvBudgetSpentLimit, pbBudgetProgress, tvBudgetUtilized, tvBudgetRemaining, dbHelper);
         } else {
@@ -427,7 +429,7 @@ public class TransactionDialogHelper {
     }
 
     private static void showBudgetExceededDialog(Context context, String categoryName, double budgetLimit, double projectedSpent, Runnable onProceed) {
-        new AlertDialog.Builder(context)
+        new AlertDialog.Builder(context, R.style.DarkAlertDialog)
                 .setTitle("Budget Exceeded")
                 .setMessage("This transaction will exceed your " + categoryName + " budget of " + DateUtils.formatCurrency(budgetLimit) +
                         ". Projected total is " + DateUtils.formatCurrency(projectedSpent) + ".")
@@ -439,20 +441,33 @@ public class TransactionDialogHelper {
     private static void executeSave(Dialog dialog, String userId, String type, double amount, String accountName,
                                     String categoryId, String note, String date, Transaction existingTx,
                                     DatabaseHelper dbHelper, FirebaseSyncHelper syncHelper, Runnable onSaved) {
-        String txId = (existingTx != null) ? existingTx.getId() : UUID.randomUUID().toString();
-        long createdAt = (existingTx != null) ? existingTx.getCreatedAt() : System.currentTimeMillis();
+        try {
+            Context context = dialog.getContext();
+            String txId = (existingTx != null) ? existingTx.getId() : UUID.randomUUID().toString();
+            long createdAt = (existingTx != null) ? existingTx.getCreatedAt() : System.currentTimeMillis();
 
-        Transaction transaction = new Transaction(txId, userId, type, amount, accountName, categoryId, note, date, createdAt);
-        dbHelper.insertTransaction(transaction);
-        syncHelper.uploadTransaction(transaction);
+            Transaction transaction = new Transaction(txId, userId, type, amount, accountName, categoryId, note, date, createdAt);
+            dbHelper.insertTransaction(transaction);
+            syncHelper.uploadTransaction(transaction);
 
-        Toast.makeText(dialog.getContext(), "Transaction Saved!", Toast.LENGTH_SHORT).show();
-        dialog.dismiss();
-        if (onSaved != null) onSaved.run();
+            try {
+                NotificationManagerHelper.checkAndGenerateNotifications(context, userId);
+            } catch (Exception ignored) {}
+
+            Toast.makeText(context, "Transaction Saved!", Toast.LENGTH_SHORT).show();
+            if (dialog.isShowing()) {
+                dialog.dismiss();
+            }
+            if (onSaved != null) {
+                onSaved.run();
+            }
+        } catch (Exception e) {
+            Toast.makeText(dialog.getContext(), "Error saving transaction: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
     }
 
     private static void showCreateCategoryDialog(Context context, String type, String userId, DatabaseHelper dbHelper, FirebaseSyncHelper syncHelper, Runnable onCreated) {
-        AlertDialog.Builder builder = new AlertDialog.Builder(context);
+        AlertDialog.Builder builder = new AlertDialog.Builder(context, R.style.DarkAlertDialog);
         View view = LayoutInflater.from(context).inflate(R.layout.dialog_add_edit_transaction, null);
         builder.setView(view);
         AlertDialog dialog = builder.create();

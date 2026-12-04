@@ -78,6 +78,7 @@ public class TransactionAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     @Override
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
         TransactionListItem item = items.get(position);
+        if (item == null) return;
 
         if (holder.getItemViewType() == TransactionListItem.TYPE_HEADER) {
             HeaderViewHolder headerHolder = (HeaderViewHolder) holder;
@@ -95,13 +96,14 @@ public class TransactionAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         } else {
             TransactionViewHolder txHolder = (TransactionViewHolder) holder;
             Transaction transaction = item.getTransaction();
+            if (transaction == null) return;
 
             Category category = dbHelper.getCategoryById(transaction.getCategoryId());
             String catName = (category != null) ? category.getName() : "General";
 
             // Title = description (fallback category name)
             String title = transaction.getDescription();
-            if (title == null || title.isEmpty()) {
+            if (title == null || title.trim().isEmpty()) {
                 title = catName;
             }
             txHolder.tvCategoryName.setText(title);
@@ -125,13 +127,15 @@ public class TransactionAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
                 txHolder.ivCategoryIcon.setColorFilter(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_primary));
             }
 
-            // No divider after the last row or if next item is a header
-            boolean isLastItem = (position == items.size() - 1);
-            boolean nextIsHeader = (!isLastItem && items.get(position + 1).getType() == TransactionListItem.TYPE_HEADER);
-            if (isLastItem || nextIsHeader) {
-                txHolder.viewDivider.setVisibility(View.GONE);
-            } else {
-                txHolder.viewDivider.setVisibility(View.VISIBLE);
+            // Hide divider on last item or before a header
+            if (txHolder.viewDivider != null) {
+                boolean isLastItem = (position == items.size() - 1);
+                boolean nextIsHeader = (!isLastItem && items.get(position + 1) != null && items.get(position + 1).getType() == TransactionListItem.TYPE_HEADER);
+                if (isLastItem || nextIsHeader) {
+                    txHolder.viewDivider.setVisibility(View.GONE);
+                } else {
+                    txHolder.viewDivider.setVisibility(View.VISIBLE);
+                }
             }
 
             holder.itemView.setOnClickListener(v -> {
@@ -147,7 +151,7 @@ public class TransactionAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
 
     @Override
     public int getItemCount() {
-        return items.size();
+        return items != null ? items.size() : 0;
     }
 
     static class HeaderViewHolder extends RecyclerView.ViewHolder {
