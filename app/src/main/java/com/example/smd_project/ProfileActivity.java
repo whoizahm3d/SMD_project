@@ -4,12 +4,11 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
-import android.text.InputType;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ArrayAdapter;
+import android.widget.Button;
 import android.widget.EditText;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -217,7 +216,6 @@ public class ProfileActivity extends AppCompatActivity {
         String oldUsername = currentUser.getUsername() != null ? currentUser.getUsername() : "";
 
         if (!newUsername.isEmpty() && !newUsername.equals(oldUsername)) {
-            // Check uniqueness in Firebase
             DatabaseReference usernamesRef = FirebaseDatabase.getInstance().getReference("usernames");
             usernamesRef.child(newUsername).addListenerForSingleValueEvent(new ValueEventListener() {
                 @Override
@@ -226,7 +224,6 @@ public class ProfileActivity extends AppCompatActivity {
                         binding.etProfileUsername.setError("Username already taken");
                         binding.etProfileUsername.requestFocus();
                     } else {
-                        // Write new username, remove old username
                         usernamesRef.child(newUsername).setValue(currentUser.getUid());
                         if (!oldUsername.isEmpty()) {
                             usernamesRef.child(oldUsername).removeValue();
@@ -268,29 +265,19 @@ public class ProfileActivity extends AppCompatActivity {
         if (fbUser == null) return;
 
         AlertDialog.Builder builder = new AlertDialog.Builder(this, R.style.DarkAlertDialog);
-        View view = LayoutInflater.from(this).inflate(R.layout.dialog_add_edit_transaction, null);
+        View view = LayoutInflater.from(this).inflate(R.layout.dialog_change_email, null);
         builder.setView(view);
         AlertDialog dialog = builder.create();
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         }
 
-        view.findViewById(R.id.llCategoryBudgetInfo).setVisibility(View.GONE);
-        view.findViewById(R.id.spCategory).setVisibility(View.GONE);
-        view.findViewById(R.id.tvDate).setVisibility(View.GONE);
+        EditText etNewEmail = view.findViewById(R.id.etNewEmail);
+        EditText etCurrentPass = view.findViewById(R.id.etCurrentPasswordEmail);
+        Button btnSave = view.findViewById(R.id.btnSaveChangeEmail);
+        Button btnCancel = view.findViewById(R.id.btnCancelChangeEmail);
 
-        TextView tvTitle = view.findViewById(R.id.tvDialogTitle);
-        EditText etNewEmail = view.findViewById(R.id.etAmount);
-        EditText etCurrentPass = view.findViewById(R.id.etAccountName);
-
-        tvTitle.setText("Change Email Address");
-        etNewEmail.setHint("New Email Address");
-        etNewEmail.setInputType(InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-
-        etCurrentPass.setHint("Current Password");
-        etCurrentPass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-
-        view.findViewById(R.id.btnSaveTransaction).setOnClickListener(v -> {
+        btnSave.setOnClickListener(v -> {
             String newEmail = etNewEmail.getText().toString().trim();
             String currentPassword = etCurrentPass.getText().toString().trim();
 
@@ -321,7 +308,7 @@ public class ProfileActivity extends AppCompatActivity {
                     .addOnFailureListener(e -> Toast.makeText(ProfileActivity.this, "Re-authentication failed: " + e.getMessage(), Toast.LENGTH_SHORT).show());
         });
 
-        view.findViewById(R.id.btnCancelTransaction).setOnClickListener(v -> dialog.dismiss());
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
         dialog.show();
     }
 
@@ -330,32 +317,20 @@ public class ProfileActivity extends AppCompatActivity {
         if (fbUser == null) return;
 
         AlertDialog.Builder builder = new AlertDialog.Builder(this, R.style.DarkAlertDialog);
-        View view = LayoutInflater.from(this).inflate(R.layout.dialog_add_edit_transaction, null);
+        View view = LayoutInflater.from(this).inflate(R.layout.dialog_change_password, null);
         builder.setView(view);
         AlertDialog dialog = builder.create();
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         }
 
-        view.findViewById(R.id.llCategoryBudgetInfo).setVisibility(View.GONE);
-        view.findViewById(R.id.spCategory).setVisibility(View.GONE);
+        EditText etCurrentPass = view.findViewById(R.id.etCurrentPassword);
+        EditText etNewPass = view.findViewById(R.id.etNewPassword);
+        EditText etConfirmPass = view.findViewById(R.id.etConfirmPassword);
+        Button btnSave = view.findViewById(R.id.btnSaveChangePass);
+        Button btnCancel = view.findViewById(R.id.btnCancelChangePass);
 
-        TextView tvTitle = view.findViewById(R.id.tvDialogTitle);
-        EditText etCurrentPass = view.findViewById(R.id.etAmount);
-        EditText etNewPass = view.findViewById(R.id.etAccountName);
-        EditText etConfirmPass = view.findViewById(R.id.etDescription);
-
-        tvTitle.setText("Change Password");
-        etCurrentPass.setHint("Current Password");
-        etCurrentPass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-
-        etNewPass.setHint("New Password (min 6 chars)");
-        etNewPass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-
-        etConfirmPass.setHint("Confirm New Password");
-        etConfirmPass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-
-        view.findViewById(R.id.btnSaveTransaction).setOnClickListener(v -> {
+        btnSave.setOnClickListener(v -> {
             String currentPass = etCurrentPass.getText().toString().trim();
             String newPass = etNewPass.getText().toString().trim();
             String confirmPass = etConfirmPass.getText().toString().trim();
@@ -393,7 +368,7 @@ public class ProfileActivity extends AppCompatActivity {
                     .addOnFailureListener(e -> Toast.makeText(ProfileActivity.this, "Re-authentication failed: " + e.getMessage(), Toast.LENGTH_SHORT).show());
         });
 
-        view.findViewById(R.id.btnCancelTransaction).setOnClickListener(v -> dialog.dismiss());
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
         dialog.show();
     }
 

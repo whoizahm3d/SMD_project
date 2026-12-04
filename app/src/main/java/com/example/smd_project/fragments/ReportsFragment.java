@@ -167,6 +167,7 @@ public class ReportsFragment extends Fragment {
         chart.setBackgroundColor(Color.TRANSPARENT);
         chart.setDrawGridBackground(false);
         chart.setDrawValueAboveBar(true);
+        chart.setExtraBottomOffset(10f);
 
         // Custom renderer for rounded top corners (~12dp radius)
         chart.setRenderer(new RoundedBarChartRenderer(chart, chart.getAnimator(), chart.getViewPortHandler(), spToPx(6f)));
@@ -202,7 +203,9 @@ public class ReportsFragment extends Fragment {
                 ContextCompat.getColor(requireContext(), R.color.green_income),
                 ContextCompat.getColor(requireContext(), R.color.progress_green),
                 ContextCompat.getColor(requireContext(), R.color.red_expense),
-                Color.parseColor("#8A8A8D")
+                Color.parseColor("#8A8A8D"),
+                Color.parseColor("#A0C8FF"),
+                Color.parseColor("#D0BCFF")
         };
 
         double totalCatExpenses = 0.0;
@@ -245,6 +248,7 @@ public class ReportsFragment extends Fragment {
         chart.setTouchEnabled(false);
         chart.setBackgroundColor(Color.TRANSPARENT);
         chart.setUsePercentValues(false);
+        chart.setDrawEntryLabels(false); // NO LABELS ON THE DONUT SLICES
         chart.setDrawHoleEnabled(true);
         chart.setHoleColor(Color.TRANSPARENT);
         chart.setHoleRadius(78f);
@@ -327,7 +331,7 @@ public class ReportsFragment extends Fragment {
         lastSet.setColor(ContextCompat.getColor(requireContext(), R.color.green_income));
         lastSet.setCircleColor(ContextCompat.getColor(requireContext(), R.color.green_income));
         lastSet.setLineWidth(2f);
-        lastSet.setCircleRadius(6f); // Larger circle for current month
+        lastSet.setCircleRadius(6f);
         lastSet.setDrawCircleHole(false);
         lastSet.setMode(LineDataSet.Mode.LINEAR);
         lastSet.setDrawValues(true);
@@ -347,6 +351,7 @@ public class ReportsFragment extends Fragment {
         chart.getLegend().setEnabled(false);
         chart.setTouchEnabled(false);
         chart.setBackgroundColor(Color.TRANSPARENT);
+        chart.setExtraBottomOffset(10f);
 
         XAxis xAxis = chart.getXAxis();
         xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
@@ -399,7 +404,6 @@ public class ReportsFragment extends Fragment {
                 budgetEntries.add(new BarEntry(idx, (float) budgetAmt));
                 actualEntries.add(new BarEntry(idx, (float) actualAmt));
 
-                // If actual > budget, actual bar is salmon
                 if (actualAmt > budgetAmt && budgetAmt > 0) {
                     actualColors.add(salmonColor);
                 } else {
@@ -439,6 +443,7 @@ public class ReportsFragment extends Fragment {
         chart.setTouchEnabled(false);
         chart.setBackgroundColor(Color.TRANSPARENT);
         chart.setDrawGridBackground(false);
+        chart.setExtraBottomOffset(10f);
 
         chart.setRenderer(new RoundedBarChartRenderer(chart, chart.getAnimator(), chart.getViewPortHandler(), spToPx(4f)));
 
