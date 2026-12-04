@@ -101,7 +101,6 @@ public class DebitFragment extends Fragment {
     }
 
     private void setupFilters() {
-        // Category Filter
         debitCategories = dbHelper.getCategoriesByType(sessionManager.getUserId(), "DEBIT");
         List<String> catNames = new ArrayList<>();
         catNames.add("All Categories");
@@ -121,12 +120,11 @@ public class DebitFragment extends Fragment {
             public void onNothingSelected(AdapterView<?> parent) {}
         });
 
-        // Month Filter
         String[] months = new String[]{"All Months", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
         ArrayAdapter<String> monthAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_item, months);
         monthAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         binding.spMonthFilter.setAdapter(monthAdapter);
-        binding.spMonthFilter.setSelection(DateUtils.getCurrentMonth()); // Default current month
+        binding.spMonthFilter.setSelection(DateUtils.getCurrentMonth());
 
         binding.spMonthFilter.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
@@ -139,12 +137,11 @@ public class DebitFragment extends Fragment {
     }
 
     private void loadDebitData() {
-        if (binding == null || sessionManager.getUserId() == null) return;
+        if (!isAdded() || getView() == null || binding == null || sessionManager.getUserId() == null) return;
 
         int currentMonth = DateUtils.getCurrentMonth();
         int currentYear = DateUtils.getCurrentYear();
 
-        // 1. Header Summary Card Calculation
         double totalExpenseThisMonth = dbHelper.getMonthlyTotalByType(sessionManager.getUserId(), currentMonth, currentYear, "DEBIT");
         double totalBudgetThisMonth = dbHelper.getTotalBudgetForMonth(sessionManager.getUserId(), currentMonth, currentYear);
         double remainingBudget = totalBudgetThisMonth - totalExpenseThisMonth;
@@ -152,13 +149,12 @@ public class DebitFragment extends Fragment {
         binding.tvTotalExpense.setText(DateUtils.formatCurrency(totalExpenseThisMonth));
         binding.tvTotalBudget.setText("Budget: " + DateUtils.formatCurrency(totalBudgetThisMonth));
         binding.tvRemainingBudget.setText("Remaining: " + DateUtils.formatCurrency(remainingBudget));
-        binding.tvRemainingBudget.setTextColor(getResources().getColor(remainingBudget >= 0 ? R.color.green_income : R.color.red_expense));
+        binding.tvRemainingBudget.setTextColor(ContextCompat.getColor(requireContext(), remainingBudget >= 0 ? R.color.green_income : R.color.red_expense));
 
         int progress = (totalBudgetThisMonth > 0) ? (int) ((totalExpenseThisMonth / totalBudgetThisMonth) * 100) : 0;
         if (progress > 100) progress = 100;
         binding.pbBudgetProgress.setProgress(progress);
 
-        // 2. Filter Parameters
         String searchText = binding.etSearchExpense.getText().toString().trim();
 
         String selectedCatId = null;
@@ -175,21 +171,18 @@ public class DebitFragment extends Fragment {
             selectedYear = currentYear;
         }
 
-        // 3. Fetch Transactions from SQLite
         List<Transaction> transactions = dbHelper.getTransactions(sessionManager.getUserId(), "DEBIT", searchText, selectedCatId, selectedMonth, selectedYear, null);
 
         if (isSortHighToLow) {
             Collections.sort(transactions, (t1, t2) -> Double.compare(t2.getAmount(), t1.getAmount()));
         }
 
-        // 4. Calculate Filtered Total
         double filteredTotal = 0.0;
         for (Transaction t : transactions) {
             filteredTotal += t.getAmount();
         }
         binding.tvFilteredTotalText.setText("Filtered Total: " + DateUtils.formatCurrency(filteredTotal) + " (" + transactions.size() + " items)");
 
-        // 5. Group by Date for RecyclerView
         List<TransactionListItem> groupedItems = new ArrayList<>();
         Map<String, List<Transaction>> dateMap = new HashMap<>();
         List<String> datesList = new ArrayList<>();
@@ -204,7 +197,7 @@ public class DebitFragment extends Fragment {
         }
 
         if (!isSortHighToLow) {
-            Collections.sort(datesList, (d1, d2) -> d2.compareTo(d1)); // Date DESC
+            Collections.sort(datesList, (d1, d2) -> d2.compareTo(d1));
         }
 
         for (String date : datesList) {
@@ -213,7 +206,7 @@ public class DebitFragment extends Fragment {
             for (Transaction t : dayTxList) {
                 dailyTotal += t.getAmount();
             }
-            groupedItems.add(new TransactionListItem(date, -dailyTotal)); // Negative for debit display
+            groupedItems.add(new TransactionListItem(date, -dailyTotal));
             for (Transaction t : dayTxList) {
                 groupedItems.add(new TransactionListItem(t));
             }
@@ -235,7 +228,7 @@ public class DebitFragment extends Fragment {
     }
 
     private void showDeleteConfirmDialog(Transaction transaction) {
-        new AlertDialog.Builder(requireContext())
+        new AlertDialog.Builder(requireContext(), R.style.DarkAlertDialog)
                 .setTitle("Delete Expense")
                 .setMessage("Are you sure you want to delete this expense of " + DateUtils.formatCurrency(transaction.getAmount()) + "?")
                 .setPositiveButton("Delete", (dialog, which) -> {
@@ -252,7 +245,9 @@ public class DebitFragment extends Fragment {
     }
 
     public void refreshData() {
-        loadDebitData();
+        if (isAdded() && getView() != null && binding != null) {
+            loadDebitData();
+        }
     }
 
     @Override
