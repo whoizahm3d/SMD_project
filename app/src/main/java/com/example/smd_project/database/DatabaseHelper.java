@@ -20,12 +20,13 @@ import java.util.UUID;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "pennytrack.db";
-    private static final int DATABASE_VERSION = 3;
+    private static final int DATABASE_VERSION = 4;
 
     // USERS TABLE
     public static final String TABLE_USERS = "users";
     public static final String COL_USER_UID = "uid";
     public static final String COL_USER_NAME = "name";
+    public static final String COL_USER_USERNAME = "username";
     public static final String COL_USER_EMAIL = "email";
     public static final String COL_USER_GENDER = "gender";
     public static final String COL_USER_AGE = "age";
@@ -76,6 +77,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String CREATE_TABLE_USERS = "CREATE TABLE " + TABLE_USERS + " ("
             + COL_USER_UID + " TEXT PRIMARY KEY, "
             + COL_USER_NAME + " TEXT NOT NULL, "
+            + COL_USER_USERNAME + " TEXT, "
             + COL_USER_EMAIL + " TEXT NOT NULL, "
             + COL_USER_GENDER + " TEXT, "
             + COL_USER_AGE + " INTEGER, "
@@ -143,6 +145,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 db.execSQL("ALTER TABLE " + TABLE_CATEGORIES + " ADD COLUMN " + COL_CAT_DESCRIPTION + " TEXT");
             } catch (Exception ignored) {}
         }
+        if (oldVersion < 4) {
+            try {
+                db.execSQL("ALTER TABLE " + TABLE_USERS + " ADD COLUMN " + COL_USER_USERNAME + " TEXT");
+            } catch (Exception ignored) {}
+        }
     }
 
     public void clearUserData(String userId) {
@@ -163,6 +170,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         ContentValues values = new ContentValues();
         values.put(COL_USER_UID, user.getUid());
         values.put(COL_USER_NAME, user.getName());
+        values.put(COL_USER_USERNAME, user.getUsername());
         values.put(COL_USER_EMAIL, user.getEmail());
         values.put(COL_USER_GENDER, user.getGender());
         values.put(COL_USER_AGE, user.getAge());
@@ -187,13 +195,15 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     private User cursorToUser(Cursor cursor) {
         String uid = cursor.getString(cursor.getColumnIndexOrThrow(COL_USER_UID));
         String name = cursor.getString(cursor.getColumnIndexOrThrow(COL_USER_NAME));
+        int usernameIdx = cursor.getColumnIndex(COL_USER_USERNAME);
+        String username = usernameIdx != -1 ? cursor.getString(usernameIdx) : "";
         String email = cursor.getString(cursor.getColumnIndexOrThrow(COL_USER_EMAIL));
         String gender = cursor.getString(cursor.getColumnIndexOrThrow(COL_USER_GENDER));
         int age = cursor.getInt(cursor.getColumnIndexOrThrow(COL_USER_AGE));
         String accountName = cursor.getString(cursor.getColumnIndexOrThrow(COL_USER_ACCOUNT_NAME));
         int photoIndex = cursor.getColumnIndex(COL_USER_PHOTO);
         String photo = photoIndex != -1 ? cursor.getString(photoIndex) : "";
-        return new User(uid, name, email, gender, age, accountName, photo);
+        return new User(uid, name, username, email, gender, age, accountName, photo);
     }
 
     // ==========================================
@@ -575,7 +585,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         finally {
             cursor.close();
         }
-        return list; // Do not recreate welcome notification if deleted by user
+        return list;
     }
 
     public boolean hasUnreadNotifications(String userId) {
@@ -588,7 +598,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
     }
 
-    public int markAllNotificationsAsRead(String userId) {
+    public long markAllNotificationsAsRead(String userId) {
         SQLiteDatabase db = getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put(COL_NOTIF_IS_READ, 1);

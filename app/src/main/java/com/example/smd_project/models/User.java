@@ -3,6 +3,7 @@ package com.example.smd_project.models;
 public class User {
     private String uid;
     private String name;
+    private String username;
     private String email;
     private String gender;
     private int age;
@@ -15,6 +16,7 @@ public class User {
     public User(String uid, String name, String email, String gender, int age, String accountName) {
         this.uid = uid;
         this.name = name;
+        this.username = "";
         this.email = email;
         this.gender = gender;
         this.age = age;
@@ -22,9 +24,21 @@ public class User {
         this.photo = "";
     }
 
-    public User(String uid, String name, String email, String gender, int age, String accountName, String photo) {
+    public User(String uid, String name, String username, String email, String gender, int age, String accountName) {
         this.uid = uid;
         this.name = name;
+        this.username = username;
+        this.email = email;
+        this.gender = gender;
+        this.age = age;
+        this.accountName = accountName;
+        this.photo = "";
+    }
+
+    public User(String uid, String name, String username, String email, String gender, int age, String accountName, String photo) {
+        this.uid = uid;
+        this.name = name;
+        this.username = username;
         this.email = email;
         this.gender = gender;
         this.age = age;
@@ -46,6 +60,14 @@ public class User {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
     }
 
     public String getEmail() {
