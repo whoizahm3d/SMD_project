@@ -53,15 +53,15 @@
 
     </LinearLayout>
 
-    <!-- Delete Button -->
+    <!-- Delete Button with Trash Icon Tinted Salmon -->
     <ImageButton
         android:id="@+id/btnDeleteNotif"
         android:layout_width="32dp"
         android:layout_height="32dp"
         android:layout_marginStart="8dp"
         android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="Delete Notification"
-        android:src="@drawable/ic_logout"
-        app:tint="@color/text_muted" />
+        android:contentDescription="Delete"
+        android:src="@drawable/ic_trash"
+        app:tint="@color/red_expense" />
 
 </LinearLayout>

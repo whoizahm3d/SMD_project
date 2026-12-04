@@ -8,6 +8,7 @@ import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
@@ -31,6 +32,7 @@ import com.example.smd_project.models.User;
 
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
@@ -57,14 +59,21 @@ public class TransactionDialogHelper {
         boolean isEdit = (existingTx != null);
         String userId = sessionManager.getUserId();
         User user = dbHelper.getUser(userId);
-        String accountName = (user != null && user.getAccountName() != null) ? user.getAccountName() : "Main Account";
+        String profileAccountName = (user != null && user.getAccountName() != null) ? user.getAccountName() : "Main Account";
 
         // UI Bindings
         ImageButton btnClose = view.findViewById(R.id.btnCloseDialog);
         TextView tvTitle = view.findViewById(R.id.tvFullDialogTitle);
         EditText etAmount = view.findViewById(R.id.etFullAmount);
-        TextView tvAccountName = view.findViewById(R.id.tvFullAccountName);
 
+        // Account Expandable Bindings
+        View btnToggleAccount = view.findViewById(R.id.btnToggleAccountExpand);
+        LinearLayout llAccountPanel = view.findViewById(R.id.llAccountExpandedPanel);
+        ImageView ivAccountChevron = view.findViewById(R.id.ivAccountChevron);
+        TextView tvAccountName = view.findViewById(R.id.tvFullAccountName);
+        LinearLayout llAccountListContainer = view.findViewById(R.id.llAccountListContainer);
+
+        // Category Expandable Bindings
         View btnToggleCategory = view.findViewById(R.id.btnToggleCategoryExpand);
         LinearLayout llCategoryPanel = view.findViewById(R.id.llCategoryExpandedPanel);
         ImageView ivCatChevron = view.findViewById(R.id.ivCategoryChevron);
@@ -89,7 +98,78 @@ public class TransactionDialogHelper {
         Button btnSave = view.findViewById(R.id.btnFullSave);
 
         tvTitle.setText(isEdit ? "Edit Transaction" : "New Transaction");
-        tvAccountName.setText(accountName);
+
+        // Auto-focus amount and open keyboard
+        etAmount.requestFocus();
+        etAmount.postDelayed(() -> {
+            InputMethodManager imm = (InputMethodManager) context.getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.showSoftInput(etAmount, InputMethodManager.SHOW_IMPLICIT);
+            }
+        }, 200);
+
+        // Account Selection State
+        final String[] selectedAccount = {isEdit ? existingTx.getAccountName() : profileAccountName};
+        if (selectedAccount[0] == null || selectedAccount[0].isEmpty()) {
+            selectedAccount[0] = profileAccountName;
+        }
+        tvAccountName.setText(selectedAccount[0]);
+
+        List<String> accountOptions = new ArrayList<>();
+        accountOptions.add(profileAccountName);
+        String[] defaultAccounts = {"Cash", "Bank Account", "Credit Card", "Easypaisa", "JazzCash"};
+        for (String acc : defaultAccounts) {
+            if (!acc.equals(profileAccountName)) {
+                accountOptions.add(acc);
+            }
+        }
+
+        Runnable refreshAccountList = () -> {
+            llAccountListContainer.removeAllViews();
+            for (String acc : accountOptions) {
+                View rowView = LayoutInflater.from(context).inflate(R.layout.item_account_picker_row, llAccountListContainer, false);
+                ImageView ivIcon = rowView.findViewById(R.id.ivAccountPickerIcon);
+                TextView tvName = rowView.findViewById(R.id.tvAccountPickerName);
+                TextView tvDesc = rowView.findViewById(R.id.tvAccountPickerDesc);
+                ImageView ivCheck = rowView.findViewById(R.id.ivAccountPickerCheck);
+
+                ivIcon.setImageResource(R.drawable.ic_credit);
+                tvName.setText(acc);
+                tvDesc.setText(acc.equals(profileAccountName) ? "Primary profile account" : "Payment method");
+
+                boolean isSelected = acc.equals(selectedAccount[0]);
+                if (isSelected) {
+                    ivCheck.setVisibility(View.VISIBLE);
+                    rowView.setBackgroundResource(R.drawable.bg_button_secondary);
+                } else {
+                    ivCheck.setVisibility(View.GONE);
+                    rowView.setBackgroundResource(R.drawable.bg_card_dark);
+                }
+
+                rowView.setOnClickListener(v -> {
+                    selectedAccount[0] = acc;
+                    tvAccountName.setText(acc);
+                    llAccountPanel.setVisibility(View.GONE);
+                    ivAccountChevron.animate().rotation(0f).setDuration(200).start();
+                });
+
+                llAccountListContainer.addView(rowView);
+            }
+        };
+
+        refreshAccountList.run();
+
+        btnToggleAccount.setOnClickListener(v -> {
+            boolean isExpanded = (llAccountPanel.getVisibility() == View.VISIBLE);
+            if (isExpanded) {
+                llAccountPanel.setVisibility(View.GONE);
+                ivAccountChevron.animate().rotation(0f).setDuration(200).start();
+            } else {
+                refreshAccountList.run();
+                llAccountPanel.setVisibility(View.VISIBLE);
+                ivAccountChevron.animate().rotation(90f).setDuration(200).start();
+            }
+        });
 
         // Date state
         final Calendar calendar = Calendar.getInstance();
@@ -97,7 +177,9 @@ public class TransactionDialogHelper {
         if (isEdit) {
             try {
                 SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
-                calendar.setTime(sdf.parse(existingTx.getDate()));
+                if (existingTx.getDate() != null) {
+                    calendar.setTime(sdf.parse(existingTx.getDate()));
+                }
             } catch (Exception ignored) {}
         }
         tvDateValue.setText(DateUtils.formatDateDisplay(selectedDateStr[0]));
@@ -120,7 +202,6 @@ public class TransactionDialogHelper {
             tvSelectedCatName.setText(selectedCategory[0].getName());
         }
 
-        // Subtitle for credit vs debit create category
         if ("CREDIT".equalsIgnoreCase(type)) {
             tvCreateCatSubtitle.setText("Custom icon & name");
         } else {
@@ -158,7 +239,10 @@ public class TransactionDialogHelper {
                     tvSelectedCatName.setText(cat.getName());
                     llCategoryPanel.setVisibility(View.GONE);
                     ivCatChevron.animate().rotation(0f).setDuration(200).start();
-                    updateBudgetCard(context, userId, selectedCategory[0], etAmount, cardBudgetInfo, tvBudgetCategoryTitle, tvBudgetSpentLimit, pbBudgetProgress, tvBudgetUtilized, tvBudgetRemaining, dbHelper);
+
+                    if ("DEBIT".equalsIgnoreCase(type)) {
+                        updateBudgetCard(context, userId, selectedCategory[0], etAmount, cardBudgetInfo, tvBudgetCategoryTitle, tvBudgetSpentLimit, pbBudgetProgress, tvBudgetUtilized, tvBudgetRemaining, dbHelper);
+                    }
                 });
 
                 llCategoryListContainer.addView(rowView);
@@ -167,7 +251,6 @@ public class TransactionDialogHelper {
 
         refreshCategoryList.run();
 
-        // Toggle Category Panel Expand
         btnToggleCategory.setOnClickListener(v -> {
             boolean isExpanded = (llCategoryPanel.getVisibility() == View.VISIBLE);
             if (isExpanded) {
@@ -180,11 +263,8 @@ public class TransactionDialogHelper {
             }
         });
 
-        // Create New Category Dialog Inline
         btnCreateNewCatInline.setOnClickListener(v -> {
-            showCreateCategoryDialog(context, type, userId, dbHelper, syncHelper, () -> {
-                refreshCategoryList.run();
-            });
+            showCreateCategoryDialog(context, type, userId, dbHelper, syncHelper, refreshCategoryList);
         });
 
         // Amount formatting with thousands separators
@@ -236,7 +316,7 @@ public class TransactionDialogHelper {
             datePicker.show();
         });
 
-        // Initial budget card update for Debit
+        // Initial budget card update for Debit (never shown for Credit)
         if ("DEBIT".equalsIgnoreCase(type) && selectedCategory[0] != null) {
             updateBudgetCard(context, userId, selectedCategory[0], etAmount, cardBudgetInfo, tvBudgetCategoryTitle, tvBudgetSpentLimit, pbBudgetProgress, tvBudgetUtilized, tvBudgetRemaining, dbHelper);
         } else {
@@ -285,18 +365,18 @@ public class TransactionDialogHelper {
                 if (budget != null) {
                     double currentSpent = dbHelper.getCategorySpending(userId, selectedCategory[0].getId(), m, y);
                     if (isEdit) {
-                        currentSpent -= existingTx.getAmount(); // exclude existing tx from current spent
+                        currentSpent -= existingTx.getAmount();
                     }
                     if ((currentSpent + amount) > budget.getAmount()) {
                         showBudgetExceededDialog(context, selectedCategory[0].getName(), budget.getAmount(), currentSpent + amount, () -> {
-                            executeSave(dialog, userId, type, amount, accountName, selectedCategory[0].getId(), note, selectedDateStr[0], existingTx, dbHelper, syncHelper, onSaved);
+                            executeSave(dialog, userId, type, amount, selectedAccount[0], selectedCategory[0].getId(), note, selectedDateStr[0], existingTx, dbHelper, syncHelper, onSaved);
                         });
                         return;
                     }
                 }
             }
 
-            executeSave(dialog, userId, type, amount, accountName, selectedCategory[0].getId(), note, selectedDateStr[0], existingTx, dbHelper, syncHelper, onSaved);
+            executeSave(dialog, userId, type, amount, selectedAccount[0], selectedCategory[0].getId(), note, selectedDateStr[0], existingTx, dbHelper, syncHelper, onSaved);
         });
 
         dialog.show();
@@ -338,7 +418,7 @@ public class TransactionDialogHelper {
 
         tvRemaining.setText(String.format(Locale.US, "%s remaining", DateUtils.formatCurrency(remaining)));
         if (totalProjected > allocated) {
-            pb.setProgressDrawable(ContextCompat.getDrawable(context, R.drawable.bg_button_secondary)); // or salmon
+            pb.setProgressDrawable(ContextCompat.getDrawable(context, R.drawable.bg_button_secondary));
             tvRemaining.setTextColor(ContextCompat.getColor(context, R.color.red_expense));
         } else {
             pb.setProgressDrawable(ContextCompat.getDrawable(context, R.drawable.bg_progress_bar));

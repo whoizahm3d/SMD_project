@@ -575,20 +575,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         finally {
             cursor.close();
         }
-        if (list.isEmpty()) {
-            Notification welcome = new Notification(
-                    UUID.randomUUID().toString(),
-                    userId,
-                    "Welcome to PennyTrack!",
-                    "Your personal finance & budget tracker is active and syncing.",
-                    "WELCOME",
-                    false,
-                    System.currentTimeMillis()
-            );
-            insertNotification(welcome);
-            list.add(welcome);
-        }
-        return list;
+        return list; // Do not recreate welcome notification if deleted by user
     }
 
     public boolean hasUnreadNotifications(String userId) {
@@ -620,16 +607,12 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         long threshold = System.currentTimeMillis() - windowMs;
         Cursor cursor = db.query(TABLE_NOTIFICATIONS, null,
                 COL_NOTIF_USER_ID + " = ? AND " + COL_NOTIF_TITLE + " = ? AND " + COL_NOTIF_TYPE + " = ? AND " + COL_NOTIF_CREATED_AT + " > ?",
-                new String[]{userId, title, type, String.valueOf(tokenString(threshold))}, null, null, null);
+                new String[]{userId, title, type, String.valueOf(threshold)}, null, null, null);
         try {
             return cursor.getCount() > 0;
         } finally {
             cursor.close();
         }
-    }
-
-    private String tokenString(long val) {
-        return String.valueOf(val);
     }
 
     public int deleteNotification(String id) {

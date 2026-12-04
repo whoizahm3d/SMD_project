@@ -76,6 +76,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:background="@android:color/transparent"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
                     android:hint="0"
                     android:inputType="numberDecimal"
                     android:textColor="@color/text_primary"
@@ -86,40 +88,76 @@
 
         </LinearLayout>
 
-        <!-- Row Card: Wallet / Account -->
+        <!-- Row Card: Wallet / Account (Expandable container) -->
         <LinearLayout
+            android:id="@+id/cardAccountContainer"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:background="@drawable/bg_card_dark"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="16dp">
+            android:orientation="vertical"
+            android:padding="16dp">
 
-            <TextView
-                android:layout_width="0dp"
+            <!-- Header Row -->
+            <LinearLayout
+                android:id="@+id/btnToggleAccountExpand"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Wallet / Account"
-                android:textColor="@color/text_secondary"
-                android:textSize="14sp" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/tvFullAccountName"
-                android:layout_width="wrap_content"
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Wallet / Account"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="14sp" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvFullAccountName"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="HDFC Salary Card"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <ImageView
+                        android:id="@+id/ivAccountChevron"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_marginStart="6dp"
+                        android:contentDescription="Expand"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="@color/text_secondary" />
+
+                </LinearLayout>
+
+            </LinearLayout>
+
+            <!-- Expanded Account Panel -->
+            <LinearLayout
+                android:id="@+id/llAccountExpandedPanel"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="HDFC Salary Card"
-                android:textColor="@color/text_primary"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:layout_marginTop="12dp"
+                android:orientation="vertical"
+                android:visibility="gone">
 
-            <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:layout_marginStart="6dp"
-                android:contentDescription="Expand"
-                android:src="@drawable/ic_chevron_right"
-                app:tint="@color/text_secondary" />
+                <LinearLayout
+                    android:id="@+id/llAccountListContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+            </LinearLayout>
 
         </LinearLayout>
 
@@ -416,7 +454,7 @@
 
         </LinearLayout>
 
-        <!-- Bottom Buttons Side by Side -->
+        <!-- Bottom Buttons Side by Side: Cancel (#2A2A2D dark, ~35%) and Save Transaction ✓ (mint #D3F4DC, ~65%) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="52dp"
