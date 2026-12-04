@@ -56,3 +56,9 @@ PennyTrack is a modern Android Personal Finance & Budget Tracker app developed i
 2. Ensure `google-services.json` is located inside the `app/` folder.
 3. Sync project with Gradle files (**File -> Sync Project with Gradle Files**).
 4. Run `app` on an Android Emulator or physical device (Min SDK 24, Target/Compile SDK 37).
+
+---
+
+## Group Members
+- Ali Ahmad 23L-2619
+- Taha Nawaz 23L-2644
