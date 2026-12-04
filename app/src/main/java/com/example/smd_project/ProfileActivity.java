@@ -14,6 +14,7 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -27,6 +28,13 @@ import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.EmailAuthProvider;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ValueEventListener;
+
+import java.util.Locale;
 
 public class ProfileActivity extends AppCompatActivity {
 
@@ -85,12 +93,21 @@ public class ProfileActivity extends AppCompatActivity {
 
     private void loadUserProfile() {
         String uid = sessionManager.getUserId();
-        if (uid == null) return;
+        if (uid == null) {
+            Toast.makeText(this, "Session expired, please log in", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
 
         currentUser = dbHelper.getUser(uid);
-        if (currentUser == null) return;
+        if (currentUser == null) {
+            currentUser = new User(uid, sessionManager.getUserName(), "", sessionManager.getUserEmail(), "", 25, "Main Account");
+        }
 
         binding.etProfileName.setText(currentUser.getName());
+        binding.etProfileUsername.setText(currentUser.getUsername() != null ? currentUser.getUsername() : "");
+        binding.tvProfileUsernameSub.setText("@" + (currentUser.getUsername() != null && !currentUser.getUsername().isEmpty() ? currentUser.getUsername() : "username"));
+
         binding.etProfileAge.setText(String.valueOf(currentUser.getAge()));
         binding.etProfileAccountName.setText(currentUser.getAccountName());
         binding.tvProfileEmail.setText(currentUser.getEmail());
@@ -132,13 +149,10 @@ public class ProfileActivity extends AppCompatActivity {
             }
         }
 
-        // Fallback to First Initial
         binding.ivProfileAvatar.setImageBitmap(null);
         binding.tvProfileAvatarInitial.setVisibility(View.VISIBLE);
-        binding.btnRemovePhoto.setVisibility(View.GONE);
-
         String name = binding.etProfileName.getText().toString().trim();
-        String initial = (name.length() > 0) ? name.substring(0, 1).toUpperCase() : "U";
+        String initial = (!name.isEmpty()) ? name.substring(0, 1).toUpperCase() : "U";
         binding.tvProfileAvatarInitial.setText(initial);
     }
 
@@ -146,6 +160,7 @@ public class ProfileActivity extends AppCompatActivity {
         if (currentUser == null) return;
 
         String name = binding.etProfileName.getText().toString().trim();
+        String newUsername = binding.etProfileUsername.getText().toString().trim().toLowerCase(Locale.US);
         String gender = binding.spProfileGender.getSelectedItem() != null ? binding.spProfileGender.getSelectedItem().toString() : "";
         String ageStr = binding.etProfileAge.getText().toString().trim();
         String accountName = binding.etProfileAccountName.getText().toString().trim();
@@ -159,6 +174,12 @@ public class ProfileActivity extends AppCompatActivity {
         if (!name.matches("^[a-zA-Z\\s]+$")) {
             binding.etProfileName.setError("Name must contain letters only");
             binding.etProfileName.requestFocus();
+            return;
+        }
+
+        if (!newUsername.isEmpty() && !newUsername.matches("^[a-z0-9_]{3,20}$")) {
+            binding.etProfileUsername.setError("3-20 chars, lowercase, numbers & _ only");
+            binding.etProfileUsername.requestFocus();
             return;
         }
 
@@ -193,7 +214,40 @@ public class ProfileActivity extends AppCompatActivity {
             return;
         }
 
+        String oldUsername = currentUser.getUsername() != null ? currentUser.getUsername() : "";
+
+        if (!newUsername.isEmpty() && !newUsername.equals(oldUsername)) {
+            // Check uniqueness in Firebase
+            DatabaseReference usernamesRef = FirebaseDatabase.getInstance().getReference("usernames");
+            usernamesRef.child(newUsername).addListenerForSingleValueEvent(new ValueEventListener() {
+                @Override
+                public void onDataChange(@NonNull DataSnapshot snapshot) {
+                    if (snapshot.exists()) {
+                        binding.etProfileUsername.setError("Username already taken");
+                        binding.etProfileUsername.requestFocus();
+                    } else {
+                        // Write new username, remove old username
+                        usernamesRef.child(newUsername).setValue(currentUser.getUid());
+                        if (!oldUsername.isEmpty()) {
+                            usernamesRef.child(oldUsername).removeValue();
+                        }
+                        executeSaveProfile(name, newUsername, gender, age, accountName);
+                    }
+                }
+
+                @Override
+                public void onCancelled(@NonNull DatabaseError error) {
+                    Toast.makeText(ProfileActivity.this, "Error: " + error.getMessage(), Toast.LENGTH_SHORT).show();
+                }
+            });
+        } else {
+            executeSaveProfile(name, oldUsername, gender, age, accountName);
+        }
+    }
+
+    private void executeSaveProfile(String name, String username, String gender, int age, String accountName) {
         currentUser.setName(name);
+        currentUser.setUsername(username);
         currentUser.setGender(gender);
         currentUser.setAge(age);
         currentUser.setAccountName(accountName);
@@ -204,6 +258,7 @@ public class ProfileActivity extends AppCompatActivity {
 
         sessionManager.saveUser(currentUser.getUid(), name, currentUser.getEmail());
 
+        binding.tvProfileUsernameSub.setText("@" + (username.isEmpty() ? "username" : username));
         Toast.makeText(this, "Profile updated successfully!", Toast.LENGTH_SHORT).show();
         finish();
     }
@@ -212,15 +267,14 @@ public class ProfileActivity extends AppCompatActivity {
         FirebaseUser fbUser = FirebaseAuth.getInstance().getCurrentUser();
         if (fbUser == null) return;
 
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        View view = LayoutInflater.from(this).inflate(R.layout.dialog_add_edit_transaction, null); // Reuse dark layout
+        AlertDialog.Builder builder = new AlertDialog.Builder(this, R.style.DarkAlertDialog);
+        View view = LayoutInflater.from(this).inflate(R.layout.dialog_add_edit_transaction, null);
         builder.setView(view);
         AlertDialog dialog = builder.create();
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         }
 
-        // Custom Email Dialog view binding
         view.findViewById(R.id.llCategoryBudgetInfo).setVisibility(View.GONE);
         view.findViewById(R.id.spCategory).setVisibility(View.GONE);
         view.findViewById(R.id.tvDate).setVisibility(View.GONE);
@@ -252,6 +306,8 @@ public class ProfileActivity extends AppCompatActivity {
                 return;
             }
 
+            if (fbUser.getEmail() == null) return;
+
             AuthCredential credential = EmailAuthProvider.getCredential(fbUser.getEmail(), currentPassword);
             fbUser.reauthenticate(credential)
                     .addOnSuccessListener(unused -> {
@@ -273,7 +329,7 @@ public class ProfileActivity extends AppCompatActivity {
         FirebaseUser fbUser = FirebaseAuth.getInstance().getCurrentUser();
         if (fbUser == null) return;
 
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        AlertDialog.Builder builder = new AlertDialog.Builder(this, R.style.DarkAlertDialog);
         View view = LayoutInflater.from(this).inflate(R.layout.dialog_add_edit_transaction, null);
         builder.setView(view);
         AlertDialog dialog = builder.create();
@@ -322,6 +378,8 @@ public class ProfileActivity extends AppCompatActivity {
                 return;
             }
 
+            if (fbUser.getEmail() == null) return;
+
             AuthCredential credential = EmailAuthProvider.getCredential(fbUser.getEmail(), currentPass);
             fbUser.reauthenticate(credential)
                     .addOnSuccessListener(unused -> {
@@ -340,9 +398,9 @@ public class ProfileActivity extends AppCompatActivity {
     }
 
     private void showLogoutDialog() {
-        new AlertDialog.Builder(this)
+        new AlertDialog.Builder(this, R.style.DarkAlertDialog)
                 .setTitle("Log Out")
-                .setMessage("Are you sure you want to log out?")
+                .setMessage("You can sign in again with any account. Are you sure you want to log out?")
                 .setPositiveButton("Log Out", (dialog, which) -> {
                     FirebaseAuth.getInstance().signOut();
                     sessionManager.logout();

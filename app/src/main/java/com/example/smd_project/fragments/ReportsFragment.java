@@ -2,6 +2,10 @@ package com.example.smd_project.fragments;
 
 import android.graphics.Color;
 import android.os.Bundle;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.AbsoluteSizeSpan;
+import android.text.style.ForegroundColorSpan;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -19,11 +23,13 @@ import com.example.smd_project.databinding.FragmentReportsBinding;
 import com.example.smd_project.models.Budget;
 import com.example.smd_project.models.Category;
 import com.example.smd_project.utils.DateUtils;
+import com.example.smd_project.utils.RoundedBarChartRenderer;
 import com.example.smd_project.utils.SessionManager;
 import com.github.mikephil.charting.charts.BarChart;
 import com.github.mikephil.charting.charts.LineChart;
 import com.github.mikephil.charting.charts.PieChart;
 import com.github.mikephil.charting.components.XAxis;
+import com.github.mikephil.charting.components.YAxis;
 import com.github.mikephil.charting.data.BarData;
 import com.github.mikephil.charting.data.BarDataSet;
 import com.github.mikephil.charting.data.BarEntry;
@@ -143,7 +149,7 @@ public class ReportsFragment extends Fragment {
         int salmonColor = ContextCompat.getColor(requireContext(), R.color.red_expense);
         dataSet.setColors(new int[]{greenColor, salmonColor});
         dataSet.setValueTextColor(ContextCompat.getColor(requireContext(), R.color.text_primary));
-        dataSet.setValueTextSize(spToPx(10f));
+        dataSet.setValueTextSize(11f);
         dataSet.setValueFormatter(new ValueFormatter() {
             @Override
             public String getFormattedValue(float value) {
@@ -158,18 +164,28 @@ public class ReportsFragment extends Fragment {
         chart.getDescription().setEnabled(false);
         chart.getLegend().setEnabled(false);
         chart.setTouchEnabled(false);
+        chart.setBackgroundColor(Color.TRANSPARENT);
+        chart.setDrawGridBackground(false);
         chart.setDrawValueAboveBar(true);
+
+        // Custom renderer for rounded top corners (~12dp radius)
+        chart.setRenderer(new RoundedBarChartRenderer(chart, chart.getAnimator(), chart.getViewPortHandler(), spToPx(6f)));
 
         XAxis xAxis = chart.getXAxis();
         xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
         xAxis.setDrawGridLines(false);
         xAxis.setGranularity(1f);
         xAxis.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_secondary));
-        xAxis.setTextSize(12f);
+        xAxis.setTextSize(11f);
         xAxis.setValueFormatter(new IndexAxisValueFormatter(new String[]{"Income", "Expenses"}));
+        xAxis.setAxisLineColor(ContextCompat.getColor(requireContext(), R.color.stroke_color));
+        xAxis.setAxisLineWidth(1f);
 
-        chart.getAxisLeft().setEnabled(false);
-        chart.getAxisRight().setEnabled(false);
+        YAxis leftAxis = chart.getAxisLeft();
+        leftAxis.setEnabled(false);
+        YAxis rightAxis = chart.getAxisRight();
+        rightAxis.setEnabled(false);
+
         chart.invalidate();
     }
 
@@ -186,9 +202,7 @@ public class ReportsFragment extends Fragment {
                 ContextCompat.getColor(requireContext(), R.color.green_income),
                 ContextCompat.getColor(requireContext(), R.color.progress_green),
                 ContextCompat.getColor(requireContext(), R.color.red_expense),
-                Color.parseColor("#8A8A8D"),
-                Color.parseColor("#A0C8FF"),
-                Color.parseColor("#D0BCFF")
+                Color.parseColor("#8A8A8D")
         };
 
         double totalCatExpenses = 0.0;
@@ -221,27 +235,34 @@ public class ReportsFragment extends Fragment {
         PieDataSet dataSet = new PieDataSet(entries, "");
         dataSet.setColors(colors);
         dataSet.setSliceSpace(3f);
-        dataSet.setDrawValues(false); // No text on slices
+        dataSet.setDrawValues(false);
 
         PieData data = new PieData(dataSet);
         chart.setData(data);
 
         chart.getDescription().setEnabled(false);
         chart.getLegend().setEnabled(false);
+        chart.setTouchEnabled(false);
+        chart.setBackgroundColor(Color.TRANSPARENT);
         chart.setUsePercentValues(false);
         chart.setDrawHoleEnabled(true);
         chart.setHoleColor(Color.TRANSPARENT);
-        chart.setHoleRadius(65f);
+        chart.setHoleRadius(78f);
         chart.setTransparentCircleRadius(0f);
         chart.setDrawCenterText(true);
 
-        String centerStr = String.format(Locale.US, "Total\nRs. %.0fk", totalCatExpenses / 1000.0);
-        chart.setCenterText(centerStr);
-        chart.setCenterTextColor(ContextCompat.getColor(requireContext(), R.color.text_primary));
-        chart.setCenterTextSize(14f);
+        // Center text: "Total" (small grey) and "Rs. 34k" (bold white)
+        String totalStr = String.format(Locale.US, "Total\nRs. %.0fk", totalCatExpenses / 1000.0);
+        SpannableString centerSpannable = new SpannableString(totalStr);
+        centerSpannable.setSpan(new ForegroundColorSpan(ContextCompat.getColor(requireContext(), R.color.text_secondary)), 0, 5, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        centerSpannable.setSpan(new AbsoluteSizeSpan(12, true), 0, 5, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        centerSpannable.setSpan(new ForegroundColorSpan(ContextCompat.getColor(requireContext(), R.color.text_primary)), 6, totalStr.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        centerSpannable.setSpan(new AbsoluteSizeSpan(16, true), 6, totalStr.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+
+        chart.setCenterText(centerSpannable);
         chart.invalidate();
 
-        // Build Custom Legend List
+        // Build Custom Legend List below chart
         final double finalTotal = totalCatExpenses;
         int i = 0;
         for (Map.Entry<String, Double> entry : catSpendingMap.entrySet()) {
@@ -252,9 +273,11 @@ public class ReportsFragment extends Fragment {
 
             colorDot.setBackgroundColor(palette[i % palette.length]);
             tvName.setText(entry.getKey());
+            tvName.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_primary));
 
             int pct = (finalTotal > 0) ? (int) Math.round((entry.getValue() / finalTotal) * 100) : 0;
             tvPercentAmt.setText(String.format(Locale.US, "%d%% · %s", pct, DateUtils.formatCurrency(entry.getValue())));
+            tvPercentAmt.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_secondary));
 
             legendContainer.addView(legendRow);
             i++;
@@ -264,60 +287,90 @@ public class ReportsFragment extends Fragment {
     private void setupMonthlyTrendsChart(String userId) {
         LineChart chart = binding.chartMonthlyTrends;
 
-        List<Entry> entries = new ArrayList<>();
+        List<Entry> normalEntries = new ArrayList<>();
+        List<Entry> lastEntryList = new ArrayList<>();
         List<String> xLabels = new ArrayList<>();
 
         Calendar cal = Calendar.getInstance();
         cal.set(selectedYear, selectedMonth - 1, 1);
-
-        // Go back 5 months to get 6 months total
         cal.add(Calendar.MONTH, -5);
 
+        float maxVal = 0f;
         for (int i = 0; i < 6; i++) {
             int m = cal.get(Calendar.MONTH) + 1;
             int y = cal.get(Calendar.YEAR);
             double mExpense = dbHelper.getMonthlyTotalByType(userId, m, y, "DEBIT");
+            float val = (float) mExpense;
+            if (val > maxVal) maxVal = val;
 
-            entries.add(new Entry(i, (float) mExpense));
+            if (i == 5) {
+                lastEntryList.add(new Entry(i, val));
+            } else {
+                normalEntries.add(new Entry(i, val));
+            }
+
             String mName = new DateFormatSymbols(Locale.US).getShortMonths()[m - 1];
             xLabels.add(mName);
-
             cal.add(Calendar.MONTH, 1);
         }
 
-        LineDataSet dataSet = new LineDataSet(entries, "");
-        dataSet.setColor(ContextCompat.getColor(requireContext(), R.color.green_income));
-        dataSet.setCircleColor(ContextCompat.getColor(requireContext(), R.color.green_income));
-        dataSet.setLineWidth(2f);
-        dataSet.setCircleRadius(4f);
-        dataSet.setDrawCircleHole(false);
-        dataSet.setMode(LineDataSet.Mode.LINEAR); // Straight line mode, no smoothing
-        dataSet.setValueTextColor(ContextCompat.getColor(requireContext(), R.color.text_primary));
-        dataSet.setValueTextSize(10f);
-        dataSet.setValueFormatter(new ValueFormatter() {
+        LineDataSet normalSet = new LineDataSet(normalEntries, "");
+        normalSet.setColor(ContextCompat.getColor(requireContext(), R.color.green_income));
+        normalSet.setCircleColor(ContextCompat.getColor(requireContext(), R.color.green_income));
+        normalSet.setLineWidth(2f);
+        normalSet.setCircleRadius(4f);
+        normalSet.setDrawCircleHole(false);
+        normalSet.setMode(LineDataSet.Mode.LINEAR);
+        normalSet.setDrawValues(false);
+
+        LineDataSet lastSet = new LineDataSet(lastEntryList, "");
+        lastSet.setColor(ContextCompat.getColor(requireContext(), R.color.green_income));
+        lastSet.setCircleColor(ContextCompat.getColor(requireContext(), R.color.green_income));
+        lastSet.setLineWidth(2f);
+        lastSet.setCircleRadius(6f); // Larger circle for current month
+        lastSet.setDrawCircleHole(false);
+        lastSet.setMode(LineDataSet.Mode.LINEAR);
+        lastSet.setDrawValues(true);
+        lastSet.setValueTextColor(ContextCompat.getColor(requireContext(), R.color.text_primary));
+        lastSet.setValueTextSize(11f);
+        lastSet.setValueFormatter(new ValueFormatter() {
             @Override
             public String getFormattedValue(float value) {
                 return String.format(Locale.US, "%.1fk", value / 1000.0);
             }
         });
 
-        LineData data = new LineData(dataSet);
+        LineData data = new LineData(normalSet, lastSet);
         chart.setData(data);
 
         chart.getDescription().setEnabled(false);
         chart.getLegend().setEnabled(false);
+        chart.setTouchEnabled(false);
+        chart.setBackgroundColor(Color.TRANSPARENT);
 
         XAxis xAxis = chart.getXAxis();
         xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
         xAxis.setDrawGridLines(false);
         xAxis.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_secondary));
+        xAxis.setTextSize(11f);
         xAxis.setValueFormatter(new IndexAxisValueFormatter(xLabels));
+        xAxis.setAxisLineColor(ContextCompat.getColor(requireContext(), R.color.stroke_color));
 
-        chart.getAxisLeft().setDrawGridLines(true);
-        chart.getAxisLeft().enableGridDashedLine(10f, 10f, 0f);
-        chart.getAxisLeft().setGridColor(ContextCompat.getColor(requireContext(), R.color.stroke_color));
-        chart.getAxisLeft().setTextColor(ContextCompat.getColor(requireContext(), R.color.text_secondary));
-        chart.getAxisLeft().setAxisMinimum(0f);
+        YAxis leftAxis = chart.getAxisLeft();
+        leftAxis.setDrawGridLines(true);
+        leftAxis.enableGridDashedLine(10f, 10f, 0f);
+        leftAxis.setGridColor(ContextCompat.getColor(requireContext(), R.color.stroke_color));
+        leftAxis.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_secondary));
+        leftAxis.setTextSize(11f);
+        leftAxis.setAxisMinimum(0f);
+        leftAxis.setValueFormatter(new ValueFormatter() {
+            @Override
+            public String getFormattedValue(float value) {
+                return String.format(Locale.US, "%.0fk", value / 1000.0);
+            }
+        });
+        leftAxis.setDrawAxisLine(false);
+
         chart.getAxisRight().setEnabled(false);
         chart.invalidate();
     }
@@ -328,11 +381,16 @@ public class ReportsFragment extends Fragment {
         List<Category> categories = dbHelper.getCategoriesByType(userId, "DEBIT");
         List<BarEntry> budgetEntries = new ArrayList<>();
         List<BarEntry> actualEntries = new ArrayList<>();
+        List<Integer> actualColors = new ArrayList<>();
         List<String> xLabels = new ArrayList<>();
 
         int idx = 0;
+        int greenColor = ContextCompat.getColor(requireContext(), R.color.green_income);
+        int salmonColor = ContextCompat.getColor(requireContext(), R.color.red_expense);
+        int budgetColor = Color.parseColor("#3A3A3D");
+
         for (Category c : categories) {
-            if (idx >= 5) break; // Limit to 5 categories to fit cleanly
+            if (idx >= 5) break;
             Budget b = dbHelper.getBudget(userId, c.getId(), selectedMonth, selectedYear);
             double budgetAmt = (b != null) ? b.getAmount() : 0.0;
             double actualAmt = dbHelper.getCategorySpending(userId, c.getId(), selectedMonth, selectedYear);
@@ -340,6 +398,13 @@ public class ReportsFragment extends Fragment {
             if (budgetAmt > 0 || actualAmt > 0) {
                 budgetEntries.add(new BarEntry(idx, (float) budgetAmt));
                 actualEntries.add(new BarEntry(idx, (float) actualAmt));
+
+                // If actual > budget, actual bar is salmon
+                if (actualAmt > budgetAmt && budgetAmt > 0) {
+                    actualColors.add(salmonColor);
+                } else {
+                    actualColors.add(greenColor);
+                }
 
                 String name = c.getName();
                 if (name.length() > 6) name = name.substring(0, 6) + ".";
@@ -358,11 +423,11 @@ public class ReportsFragment extends Fragment {
         binding.tvEmptyBudgetVsActual.setVisibility(View.GONE);
 
         BarDataSet budgetSet = new BarDataSet(budgetEntries, "Budget");
-        budgetSet.setColor(Color.parseColor("#3A3A3D"));
+        budgetSet.setColor(budgetColor);
         budgetSet.setDrawValues(false);
 
         BarDataSet actualSet = new BarDataSet(actualEntries, "Actual");
-        actualSet.setColor(ContextCompat.getColor(requireContext(), R.color.green_income));
+        actualSet.setColors(actualColors);
         actualSet.setDrawValues(false);
 
         BarData data = new BarData(budgetSet, actualSet);
@@ -371,13 +436,21 @@ public class ReportsFragment extends Fragment {
 
         chart.getDescription().setEnabled(false);
         chart.getLegend().setEnabled(false);
+        chart.setTouchEnabled(false);
+        chart.setBackgroundColor(Color.TRANSPARENT);
+        chart.setDrawGridBackground(false);
+
+        chart.setRenderer(new RoundedBarChartRenderer(chart, chart.getAnimator(), chart.getViewPortHandler(), spToPx(4f)));
 
         XAxis xAxis = chart.getXAxis();
         xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
         xAxis.setDrawGridLines(false);
         xAxis.setGranularity(1f);
         xAxis.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_secondary));
+        xAxis.setTextSize(11f);
         xAxis.setValueFormatter(new IndexAxisValueFormatter(xLabels));
+        xAxis.setAxisLineColor(ContextCompat.getColor(requireContext(), R.color.stroke_color));
+        xAxis.setAxisLineWidth(1f);
 
         chart.getAxisLeft().setEnabled(false);
         chart.getAxisRight().setEnabled(false);

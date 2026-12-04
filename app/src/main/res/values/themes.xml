@@ -18,6 +18,10 @@
         <item name="android:windowBackground">@color/bg_dark</item>
         <item name="android:textColorPrimary">@color/text_white</item>
         <item name="android:textColorSecondary">@color/text_gray</item>
+
+        <!-- Dark Dialog Themes -->
+        <item name="alertDialogTheme">@style/DarkAlertDialog</item>
+        <item name="materialAlertDialogTheme">@style/DarkAlertDialog</item>
     </style>
 
     <style name="CustomTabTextAppearance" parent="TextAppearance.Design.Tab">
@@ -25,4 +29,36 @@
         <item name="android:textAllCaps">false</item>
         <item name="android:textStyle">bold</item>
     </style>
+
+    <!-- Dark Theme for All Alert Dialogs -->
+    <style name="DarkAlertDialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="android:background">@color/card_bg</item>
+        <item name="android:windowBackground">@drawable/bg_dialog_dark</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/DarkDialogBodyText</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/DarkDialogTitleText</item>
+        <item name="buttonBarPositiveButtonStyle">@style/DarkDialogPositiveButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/DarkDialogNegativeButton</item>
+    </style>
+
+    <style name="DarkDialogTitleText" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="DarkDialogBodyText" parent="MaterialAlertDialog.MaterialComponents.Body.Text">
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="DarkDialogPositiveButton" parent="Widget.MaterialComponents.Button.TextButton">
+        <item name="android:textColor">@color/green_income</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="DarkDialogNegativeButton" parent="Widget.MaterialComponents.Button.TextButton">
+        <item name="android:textColor">@color/red_expense</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
 </resources>

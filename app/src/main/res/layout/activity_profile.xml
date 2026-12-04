@@ -52,16 +52,16 @@
             android:orientation="vertical"
             android:padding="20dp">
 
-            <!-- Circular Avatar Frame -->
+            <!-- 96dp Circular Avatar Frame -->
             <FrameLayout
-                android:layout_width="100dp"
-                android:layout_height="100dp"
+                android:layout_width="96dp"
+                android:layout_height="96dp"
                 android:layout_marginTop="8dp">
 
                 <ImageView
                     android:id="@+id/ivProfileAvatar"
-                    android:layout_width="100dp"
-                    android:layout_height="100dp"
+                    android:layout_width="96dp"
+                    android:layout_height="96dp"
                     android:background="@drawable/bg_button_secondary"
                     android:contentDescription="Profile Photo"
                     android:scaleType="centerCrop" />
@@ -89,10 +89,20 @@
             </FrameLayout>
 
             <TextView
-                android:id="@+id/btnRemovePhoto"
+                android:id="@+id/tvProfileUsernameSub"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
+                android:text="\@username"
+                android:textColor="@color/green_income"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnRemovePhoto"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
                 android:padding="6dp"
                 android:text="Remove photo"
                 android:textColor="@color/red_expense"
@@ -103,7 +113,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
+                android:layout_marginTop="16dp"
                 android:background="@drawable/bg_card_dark"
                 android:orientation="vertical"
                 android:padding="16dp">
@@ -130,8 +140,30 @@
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
                     android:layout_marginTop="4dp"
+                    android:autofillHints="name"
                     android:background="@drawable/bg_edittext"
                     android:inputType="textPersonName"
+                    android:paddingHorizontal="12dp"
+                    android:textColor="@color/text_white"
+                    android:textSize="14sp" />
+
+                <!-- Username -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Username"
+                    android:textColor="@color/text_gray"
+                    android:textSize="12sp" />
+
+                <EditText
+                    android:id="@+id/etProfileUsername"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="4dp"
+                    android:autofillHints="username"
+                    android:background="@drawable/bg_edittext"
+                    android:inputType="text"
                     android:paddingHorizontal="12dp"
                     android:textColor="@color/text_white"
                     android:textSize="14sp" />
@@ -187,6 +219,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="48dp"
                             android:layout_marginTop="4dp"
+                            android:autofillHints="age"
                             android:background="@drawable/bg_edittext"
                             android:inputType="number"
                             android:paddingHorizontal="12dp"
@@ -211,19 +244,12 @@
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
                     android:layout_marginTop="4dp"
+                    android:autofillHints="creditCardNumber"
                     android:background="@drawable/bg_edittext"
                     android:inputType="text"
                     android:paddingHorizontal="12dp"
                     android:textColor="@color/text_white"
                     android:textSize="14sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="Note: Changing default account affects future transactions only."
-                    android:textColor="@color/text_muted"
-                    android:textSize="11sp" />
 
                 <Button
                     android:id="@+id/btnSaveProfile"
@@ -299,19 +325,23 @@
 
             </LinearLayout>
 
-            <!-- Logout Button -->
+            <!-- Salmon-outlined Log Out Button -->
             <Button
                 android:id="@+id/btnLogoutProfile"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="20dp"
                 android:layout_marginBottom="16dp"
-                android:background="@drawable/bg_button_secondary"
+                android:background="@drawable/bg_btn_salmon_outline"
+                android:drawableStart="@drawable/ic_logout"
+                android:drawablePadding="8dp"
+                android:paddingHorizontal="16dp"
                 android:text="Log Out"
                 android:textAllCaps="false"
                 android:textColor="@color/red_expense"
                 android:textSize="15sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                app:drawableTint="@color/red_expense" />
 
         </LinearLayout>
 
