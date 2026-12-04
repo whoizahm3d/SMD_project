@@ -7,6 +7,7 @@ import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -17,9 +18,11 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.smd_project.MainActivity;
 import com.example.smd_project.R;
+import com.example.smd_project.adapters.AllBudgetsAdapter;
 import com.example.smd_project.adapters.BudgetAdapter;
 import com.example.smd_project.database.DatabaseHelper;
 import com.example.smd_project.database.FirebaseSyncHelper;
@@ -79,6 +82,7 @@ public class BudgetFragment extends Fragment {
         });
 
         binding.btnSetNewBudget.setOnClickListener(v -> showAddEditBudgetDialog(null));
+        binding.tvSeeAllBudgets.setOnClickListener(v -> showSeeAllBudgetsDialog());
 
         loadBudgetsData();
 
@@ -137,7 +141,40 @@ public class BudgetFragment extends Fragment {
         binding.rvBudgets.setVisibility(budgets.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
+    private void showSeeAllBudgetsDialog() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(requireContext());
+        View view = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_all_budgets, null);
+        builder.setView(view);
+        AlertDialog dialog = builder.create();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+
+        ImageButton btnClose = view.findViewById(R.id.btnCloseAllBudgets);
+        TextView tvSubtitle = view.findViewById(R.id.tvAllBudgetsMonthSubtitle);
+        RecyclerView rvCategories = view.findViewById(R.id.rvAllBudgetsCategories);
+
+        String monthName = new DateFormatSymbols(Locale.US).getMonths()[selectedMonth - 1];
+        tvSubtitle.setText(String.format(Locale.US, "%s %d", monthName, selectedYear));
+
+        rvCategories.setLayoutManager(new LinearLayoutManager(requireContext()));
+        List<Category> debitCategories = dbHelper.getCategoriesByType(sessionManager.getUserId(), "DEBIT");
+
+        AllBudgetsAdapter allAdapter = new AllBudgetsAdapter(debitCategories, dbHelper, sessionManager.getUserId(), selectedMonth, selectedYear, (category, existingBudget) -> {
+            dialog.dismiss();
+            showAddEditBudgetDialog(existingBudget, category);
+        });
+        rvCategories.setAdapter(allAdapter);
+
+        btnClose.setOnClickListener(v -> dialog.dismiss());
+        dialog.show();
+    }
+
     private void showAddEditBudgetDialog(Budget existingBudget) {
+        showAddEditBudgetDialog(existingBudget, null);
+    }
+
+    private void showAddEditBudgetDialog(Budget existingBudget, Category preselectCategory) {
         AlertDialog.Builder builder = new AlertDialog.Builder(requireContext());
         View view = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_add_edit_budget, null);
         builder.setView(view);
@@ -178,6 +215,15 @@ public class BudgetFragment extends Fragment {
 
             for (int i = 0; i < debitCategories.size(); i++) {
                 if (debitCategories.get(i).getId().equals(existingBudget.getCategoryId())) {
+                    spCategory.setSelection(i);
+                    break;
+                }
+            }
+        } else if (preselectCategory != null) {
+            spMonth.setSelection(selectedMonth - 1);
+            etYear.setText(String.valueOf(selectedYear));
+            for (int i = 0; i < debitCategories.size(); i++) {
+                if (debitCategories.get(i).getId().equals(preselectCategory.getId())) {
                     spCategory.setSelection(i);
                     break;
                 }

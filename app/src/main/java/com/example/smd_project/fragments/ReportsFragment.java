@@ -94,7 +94,7 @@ public class ReportsFragment extends Fragment {
     }
 
     private void loadReportsData() {
-        if (binding == null || sessionManager.getUserId() == null) return;
+        if (!isAdded() || getView() == null || binding == null || sessionManager.getUserId() == null) return;
 
         String userId = sessionManager.getUserId();
         String monthName = new DateFormatSymbols(Locale.US).getMonths()[selectedMonth - 1];
@@ -184,8 +184,10 @@ public class ReportsFragment extends Fragment {
 
         YAxis leftAxis = chart.getAxisLeft();
         leftAxis.setEnabled(false);
+        leftAxis.setAxisMinimum(0f);
         YAxis rightAxis = chart.getAxisRight();
         rightAxis.setEnabled(false);
+        rightAxis.setAxisMinimum(0f);
 
         chart.invalidate();
     }
@@ -255,7 +257,6 @@ public class ReportsFragment extends Fragment {
         chart.setTransparentCircleRadius(0f);
         chart.setDrawCenterText(true);
 
-        // Center text: "Total" (small grey) and "Rs. 34k" (bold white)
         String totalStr = String.format(Locale.US, "Total\nRs. %.0fk", totalCatExpenses / 1000.0);
         SpannableString centerSpannable = new SpannableString(totalStr);
         centerSpannable.setSpan(new ForegroundColorSpan(ContextCompat.getColor(requireContext(), R.color.text_secondary)), 0, 5, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -266,7 +267,6 @@ public class ReportsFragment extends Fragment {
         chart.setCenterText(centerSpannable);
         chart.invalidate();
 
-        // Build Custom Legend List below chart
         final double finalTotal = totalCatExpenses;
         int i = 0;
         for (Map.Entry<String, Double> entry : catSpendingMap.entrySet()) {
@@ -291,8 +291,7 @@ public class ReportsFragment extends Fragment {
     private void setupMonthlyTrendsChart(String userId) {
         LineChart chart = binding.chartMonthlyTrends;
 
-        List<Entry> normalEntries = new ArrayList<>();
-        List<Entry> lastEntryList = new ArrayList<>();
+        List<Entry> entries = new ArrayList<>();
         List<String> xLabels = new ArrayList<>();
 
         Calendar cal = Calendar.getInstance();
@@ -300,6 +299,8 @@ public class ReportsFragment extends Fragment {
         cal.add(Calendar.MONTH, -5);
 
         float maxVal = 0f;
+        final float[] lastVal = {0f};
+
         for (int i = 0; i < 6; i++) {
             int m = cal.get(Calendar.MONTH) + 1;
             int y = cal.get(Calendar.YEAR);
@@ -307,10 +308,9 @@ public class ReportsFragment extends Fragment {
             float val = (float) mExpense;
             if (val > maxVal) maxVal = val;
 
+            entries.add(new Entry(i, val));
             if (i == 5) {
-                lastEntryList.add(new Entry(i, val));
-            } else {
-                normalEntries.add(new Entry(i, val));
+                lastVal[0] = val;
             }
 
             String mName = new DateFormatSymbols(Locale.US).getShortMonths()[m - 1];
@@ -318,33 +318,27 @@ public class ReportsFragment extends Fragment {
             cal.add(Calendar.MONTH, 1);
         }
 
-        LineDataSet normalSet = new LineDataSet(normalEntries, "");
-        normalSet.setColor(ContextCompat.getColor(requireContext(), R.color.green_income));
-        normalSet.setCircleColor(ContextCompat.getColor(requireContext(), R.color.green_income));
-        normalSet.setLineWidth(2f);
-        normalSet.setCircleRadius(4f);
-        normalSet.setDrawCircleHole(false);
-        normalSet.setMode(LineDataSet.Mode.LINEAR);
-        normalSet.setDrawValues(false);
-
-        LineDataSet lastSet = new LineDataSet(lastEntryList, "");
-        lastSet.setColor(ContextCompat.getColor(requireContext(), R.color.green_income));
-        lastSet.setCircleColor(ContextCompat.getColor(requireContext(), R.color.green_income));
-        lastSet.setLineWidth(2f);
-        lastSet.setCircleRadius(6f);
-        lastSet.setDrawCircleHole(false);
-        lastSet.setMode(LineDataSet.Mode.LINEAR);
-        lastSet.setDrawValues(true);
-        lastSet.setValueTextColor(ContextCompat.getColor(requireContext(), R.color.text_primary));
-        lastSet.setValueTextSize(11f);
-        lastSet.setValueFormatter(new ValueFormatter() {
+        LineDataSet lineSet = new LineDataSet(entries, "");
+        lineSet.setColor(ContextCompat.getColor(requireContext(), R.color.green_income));
+        lineSet.setCircleColor(ContextCompat.getColor(requireContext(), R.color.green_income));
+        lineSet.setLineWidth(2f);
+        lineSet.setCircleRadius(4f);
+        lineSet.setDrawCircleHole(false);
+        lineSet.setMode(LineDataSet.Mode.LINEAR);
+        lineSet.setDrawValues(true);
+        lineSet.setValueTextColor(ContextCompat.getColor(requireContext(), R.color.text_primary));
+        lineSet.setValueTextSize(11f);
+        lineSet.setValueFormatter(new ValueFormatter() {
             @Override
             public String getFormattedValue(float value) {
-                return String.format(Locale.US, "%.1fk", value / 1000.0);
+                if (value == lastVal[0]) {
+                    return String.format(Locale.US, "%.1fk", value / 1000.0);
+                }
+                return "";
             }
         });
 
-        LineData data = new LineData(normalSet, lastSet);
+        LineData data = new LineData(lineSet);
         chart.setData(data);
 
         chart.getDescription().setEnabled(false);
@@ -368,6 +362,7 @@ public class ReportsFragment extends Fragment {
         leftAxis.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_secondary));
         leftAxis.setTextSize(11f);
         leftAxis.setAxisMinimum(0f);
+        leftAxis.setLabelCount(5, true); // Prevent overlapping Y axis labels
         leftAxis.setValueFormatter(new ValueFormatter() {
             @Override
             public String getFormattedValue(float value) {
@@ -463,7 +458,9 @@ public class ReportsFragment extends Fragment {
     }
 
     public void refreshData() {
-        loadReportsData();
+        if (isAdded() && getView() != null && binding != null) {
+            loadReportsData();
+        }
     }
 
     @Override

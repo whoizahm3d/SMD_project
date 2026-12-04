@@ -21,15 +21,20 @@ public class RoundedBarChartRenderer extends BarChartRenderer {
 
     @Override
     protected void drawDataSet(Canvas c, IBarDataSet dataSet, int index) {
+        if (mBarBuffers == null || index >= mBarBuffers.length || mBarBuffers[index] == null) {
+            initBuffers();
+            if (mBarBuffers == null || index >= mBarBuffers.length || mBarBuffers[index] == null) {
+                return;
+            }
+        }
+
         BarDataProvider trans = mChart;
         Transformer transObj = trans.getTransformer(dataSet.getAxisDependency());
 
         mBarBuffers[index].feed(dataSet);
         transObj.pointValuesToPixel(mBarBuffers[index].buffer);
 
-        mRenderPaint.setColor(dataSet.getColor(0));
-
-        for (int j = 0; j < mBarBuffers[index].size(); j += 4) {
+        for (int j = 0, i = 0; j < mBarBuffers[index].size(); j += 4, i++) {
             if (!mViewPortHandler.isInBoundsLeft(mBarBuffers[index].buffer[j + 2]))
                 continue;
             if (!mViewPortHandler.isInBoundsRight(mBarBuffers[index].buffer[j]))
@@ -48,6 +53,7 @@ public class RoundedBarChartRenderer extends BarChartRenderer {
                 rectF.bottom = top;
             }
 
+            mRenderPaint.setColor(dataSet.getColor(i));
             c.drawRoundRect(rectF, mRadius, mRadius, mRenderPaint);
         }
     }
